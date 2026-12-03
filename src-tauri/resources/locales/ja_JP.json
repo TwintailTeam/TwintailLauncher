@@ -26,15 +26,15 @@
     "cmd_exec_failed": "cmd 補助コマンドを実行できませんでした。もう一度お試しください。",
     "cmd_exec_incorrect": "cmd 補助コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
     "cmd_prefix_not_initialized": "cmd.exe を実行できません。先にゲームを一度起動してください。",
-    "cmd_runner_not_found": "cmd.exe を実行できません。ランナーが正しくダウンロードされているか確認してください。",
+    "cmd_runner_not_found": "cmd.exe を実行できません。互換ツールが正しくダウンロードされているか確認してください。",
     "control_exec_critical": "control 補助コマンドの実行中に重大なエラーが発生しました。",
     "control_exec_failed": "control 補助コマンドを実行できませんでした。もう一度お試しください。",
     "control_exec_incorrect": "control 補助コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
     "control_prefix_not_initialized": "control.exe を実行できません。先にゲームを一度起動してください。",
-    "control_runner_not_found": "control.exe を実行できません。ランナーが正しくダウンロードされているか確認してください。",
+    "control_runner_not_found": "control.exe を実行できません。互換ツールが正しくダウンロードされているか確認してください。",
     "directory_open_failed": "フォルダーを開けませんでした。しばらくしてからお試しください。",
     "dxvk_download_failed": "DXVK {dxvk_version} のダウンロード中にエラーが発生しました。しばらくしてからお試しください。",
-    "engine_log_dir_open_failed": "ゲームエンジンのログフォルダーを開けません。ランナーのプレフィックスが初期化されているか確認してください。",
+    "engine_log_dir_open_failed": "ゲームエンジンのログフォルダーを開けません。互換ツールのプレフィックスが初期化されているか確認してください。",
     "fps_unlock_run_critical": "FPS Unlocker の実行中に重大なエラーが発生しました。",
     "fps_unlock_run_failed": "FPS Unlocker を実行できませんでした。FPS Unlocker が有効になっていることを確認し、もう一度お試しください。",
     "fps_unlock_run_retry": "FPS Unlocker を実行できませんでした。しばらくしてからお試しください。",
@@ -57,16 +57,16 @@
     "launch_cmd_incorrect": "起動コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
     "launch_run_cmd_failed": "起動コマンドを実行できませんでした。もう一度試すか、ゲーム設定を確認してください。",
     "launch_run_cmd_incorrect": "起動コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
-    "launch_runner_unsupported": "{runner_version} で {install_name} を起動すると、予期しない問題が発生する可能性があります。\n対応する最小バージョン以上のランナーをダウンロードしてください。要件を満たすまでゲームは起動できません。\n対応する最小バージョン：{min_runner_versions}",
-    "launch_runner_version_required": "{runner_version} で {install_name} を起動すると、問題が発生する可能性があります。\n{required_runner} 以上のランナーに切り替えてから、もう一度お試しください。要件を満たすまでゲームは起動できません。",
-    "launch_steamrt_broken": "SteamLinuxRuntime に問題がある可能性があり、{install_name} を起動できませんでした。「ランチャー設定」→「Linux オプション」を開き、「SteamLinuxRuntime を修復」を押してください。",
+    "launch_runner_unsupported": "{runner_version} で {install_name} を起動すると、予期しない問題が発生する可能性があります。\n対応する最小バージョン以上の互換ツールをダウンロードしてください。要件を満たすまでゲームは起動できません。\n対応する最小バージョン：{min_runner_versions}",
+    "launch_runner_version_required": "{runner_version} で {install_name} を起動すると、問題が発生する可能性があります。\n{required_runner} 以上の互換ツールに切り替えてから、もう一度お試しください。要件を満たすまでゲームは起動できません。",
+    "launch_steamrt_broken": "SteamLinuxRuntime に問題がある可能性があり、{install_name} を起動できませんでした。「ランチャー設定」→「Linux 設定」を開き、「SteamLinuxRuntime を修復」を押してください。",
     "package_download_error": "{package_id} のダウンロード中にエラーが発生しました。しばらくしてからお試しください。",
     "package_update_error": "{package_id} のアップデート中にエラーが発生しました。しばらくしてからお試しください。",
-    "prefix_dir_open_failed": "ランナーのプレフィックスフォルダーを開けません。初期化されているか確認してください。",
-    "prefix_not_initialized": "ランナーのプレフィックスフォルダーを修復できません。初期化されているか確認してください。",
-    "prefix_reinit_failed": "ランナーのプレフィックスを再初期化できませんでした。{error}",
-    "prefix_repair_failed": "ランナーのプレフィックスを修復できませんでした。しばらくしてからお試しください。",
-    "prefix_repair_queued": "ランナーのプレフィックスを修復する準備ができました。ゲームを起動すると、プレフィックスが再作成されます。",
+    "prefix_dir_open_failed": "互換ツールのプレフィックスフォルダーを開けません。初期化されているか確認してください。",
+    "prefix_not_initialized": "互換ツールのプレフィックスフォルダーを修復できません。初期化されているか確認してください。",
+    "prefix_reinit_failed": "互換ツールのプレフィックスを再初期化できませんでした。{error}",
+    "prefix_repair_failed": "互換ツールのプレフィックスを修復できませんでした。しばらくしてからお試しください。",
+    "prefix_repair_queued": "互換ツールのプレフィックスを修復する準備ができました。ゲームを起動すると、プレフィックスが再作成されます。",
     "prelaunch_cmd_critical": "起動前コマンドの実行中に重大なエラーが発生しました。",
     "prelaunch_cmd_failed": "起動前コマンドを実行できませんでした。もう一度お試しください。",
     "prelaunch_cmd_incorrect": "起動前コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
@@ -77,16 +77,16 @@
     "regedit_exec_failed": "regedit 補助コマンドを実行できませんでした。もう一度お試しください。",
     "regedit_exec_incorrect": "regedit 補助コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
     "regedit_prefix_not_initialized": "regedit.exe を実行できません。先にゲームを一度起動してください。",
-    "regedit_runner_not_found": "regedit.exe を実行できません。ランナーが正しくダウンロードされているか確認してください。",
+    "regedit_runner_not_found": "regedit.exe を実行できません。互換ツールが正しくダウンロードされているか確認してください。",
     "repo_clone_failed": "リポジトリをクローンできなかったか、マニフェストが見つかりませんでした。",
     "repo_fetch_3rdparty_failed": "一部のサードパーティーリポジトリの更新を取得できませんでした。{error}",
     "repo_fetch_compat_failed": "互換性リポジトリの更新を取得できませんでした。{error}",
     "repo_fetch_game_manifest_failed": "ゲームマニフェストのリポジトリの更新を取得できませんでした。{error}",
-    "runner_already_installed": "ランナー {runner_version} はすでにインストールされています。",
-    "runner_already_queued": "ランナー {runner_version} はすでにダウンロードキューに追加されています。",
-    "runner_dir_open_failed": "ランナーフォルダーを開けません。ランナーが正しくダウンロードされているか確認してください。",
+    "runner_already_installed": "互換ツール {runner_version} はすでにインストールされています。",
+    "runner_already_queued": "互換ツール {runner_version} はすでにダウンロードキューに追加されています。",
+    "runner_dir_open_failed": "互換ツールフォルダーを開けません。互換ツールが正しくダウンロードされているか確認してください。",
     "runner_download_error": "{runner_name} のダウンロード中にエラーが発生しました。しばらくしてからお試しください。",
-    "runner_not_installed": "ランナー {runner_version} はインストールされていません。",
+    "runner_not_installed": "互換ツール {runner_version} はインストールされていません。",
     "shortcut_create_failed_windows": "起動用ショートカットを作成できませんでした。",
     "shortcut_desktop_create_failed": "{install_name} のデスクトップショートカットを作成できませんでした。Flatpak 版をお使いの場合は、~/.local/share/applications へのアクセス権限を確認してください。",
     "shortcut_desktop_created": "{install_name} のデスクトップショートカットを作成しました。",
@@ -133,7 +133,7 @@
     "winecfg_exec_failed": "winecfg 補助コマンドを実行できませんでした。もう一度お試しください。",
     "winecfg_exec_incorrect": "winecfg 補助コマンドを実行できませんでした。もう一度試すか、コマンドの内容を確認してください。",
     "winecfg_prefix_not_initialized": "winecfg.exe を実行できません。先にゲームを一度起動してください。",
-    "winecfg_runner_not_found": "winecfg.exe を実行できません。ランナーが正しくダウンロードされているか確認してください。",
+    "winecfg_runner_not_found": "winecfg.exe を実行できません。互換ツールが正しくダウンロードされているか確認してください。",
     "winetricks_exec_critical": "セットアップ用の winetricks の実行中に重大なエラーが発生しました。",
     "winetricks_setup_failed": "Winetricks のセットアップに失敗しました。ゲームの起動処理は続行します。",
     "winetricks_setup_retry": "Winetricks のセットアップに失敗しました。しばらくしてからお試しください。",
@@ -158,7 +158,7 @@
       "game": "ゲーム",
       "preload": "事前ダウンロード",
       "repair": "修復",
-      "runner": "ランナー",
+      "runner": "互換ツール",
       "update": "アップデート"
     },
     "move_down_tooltip": "下に移動",
@@ -260,10 +260,10 @@
           "command": "既定の起動コマンド。他のツール経由でゲームを起動するときに使えます。",
           "game_exe": "ゲームの実行ファイルへのパス",
           "install_dir": "ゲームのインストール先へのパス",
-          "prefix": "ランナーのプレフィックスのルートフォルダーへのパス",
+          "prefix": "互換ツールのプレフィックスのルートフォルダーへのパス",
           "reaper": "プロセス管理用の実行ファイル。使用例：%reaper% SteamLaunch AppId=0 -- %runner%",
           "runner": "Proton の実行ファイル",
-          "runner_dir": "現在選択中のランナーのフォルダーへのパス。末尾にフォルダー内の実行ファイル名を指定できます。",
+          "runner_dir": "現在選択中の互換ツールのフォルダーへのパス。末尾にフォルダー内の実行ファイル名を指定できます。",
           "steamrt": "SteamLinuxRuntime の実行ファイル。使用例：%steamrt% --verb=waitforexitandrun -- %reaper%",
           "steamrt_path": "SteamLinuxRuntime のフォルダーへのパス。末尾にフォルダー内の実行ファイル名を指定できます。"
         }
@@ -295,7 +295,7 @@
         "gamescope_arg": {
           "WH": "Gamescope の解像度です。ウィンドウのサイズを変えると値も変わります。組み込みモードでは無視されます。-H のみを指定した場合、縦横比は 16:9 になります。既定値は 1280×720 です。",
           "borderless": "枠なしウィンドウで表示します。",
-          "extra_help": "ほかのオプションは gamescope --help で確認できます。",
+          "extra_help": "ほかの設定は gamescope --help で確認できます。",
           "ffrate": "ゲームのフレームレート上限を FPS で指定します。既定では上限なしです。",
           "fullscreen": "全画面で表示します。",
           "scaling": "Gamescope の拡大方式です。integer は整数倍で拡大し、stretch はウィンドウ全体に合わせて引き伸ばします（例：4:3 から 16:9）。",
@@ -305,7 +305,7 @@
         },
         "gamescope_args": "使用できる引数"
       },
-      "manage_runners": "ランナーを管理",
+      "manage_runners": "互換ツールを管理",
       "mangohud": {
         "description": "プレイ中に MangoHUD のオーバーレイを表示します。",
         "label": "MangoHUD"
@@ -320,11 +320,11 @@
       },
       "runner_location": {
         "description": "Wine/Proton のフォルダーへのパスです。",
-        "label": "ランナーの場所"
+        "label": "互換ツールの場所"
       },
       "runner_version": {
-        "description": "使用する Wine/Proton のバージョンを選びます。",
-        "label": "ランナーのバージョン"
+        "description": "使用する Wine/Proton のバージョンを選択します。",
+        "label": "互換ツールのバージョン"
       },
       "title": "Linux 設定"
     },
@@ -361,7 +361,7 @@
       "open_prefix_folder.description": "Wine/Proton のプレフィックスを確認します。",
       "open_registry": "レジストリエディターを開く",
       "open_registry.description": "Wine/Proton のプレフィックス内で regedit.exe を開きます。",
-      "open_runner_folder": "ランナーフォルダーを開く",
+      "open_runner_folder": "互換ツールフォルダーを開く",
       "open_runner_folder.description": "Wine/Proton のフォルダーを確認します。",
       "open_winecfg": "Wine の設定を開く",
       "open_winecfg.description": "Wine/Proton のプレフィックス内で winecfg.exe を開きます。",
@@ -371,7 +371,7 @@
       "repair_game.description": "ゲームファイルを検証し、問題があれば修復します。",
       "repair_prefix": "プレフィックスを修復",
       "repair_prefix.description": "Wine/Proton のプレフィックスを確認し、修復します。",
-      "runner_title": "ランナーの管理",
+      "runner_title": "互換ツールの管理",
       "shortcut_create": "ショートカットを作成",
       "shortcut_delete": "ショートカットを削除",
       "steam_managed": "Steam が管理しています。",
@@ -380,8 +380,8 @@
     "tabs": {
       "fps_unlocker": "FPS Unlocker",
       "general": "一般",
-      "launch": "起動オプション",
-      "linux": "Linux オプション",
+      "launch": "起動設定",
+      "linux": "Linux 設定",
       "manage": "管理",
       "uninstall": "アンインストール",
       "xxmi": "XXMI"
@@ -394,7 +394,7 @@
       "cancel": "キャンセル",
       "confirm": "アンインストール",
       "delete_files": "・このインストールのゲームファイル",
-      "delete_prefix": "・このインストールのランナープレフィックス",
+      "delete_prefix": "・このインストールの互換ツールプレフィックス",
       "delete_prefix_toggle": {
         "description": "このインストールに対応する Wine/Proton のプレフィックスも削除します。",
         "label": "プレフィックスも削除"
@@ -406,8 +406,8 @@
         "description": "ゲームデータを保持して、別の場所で再利用できるようにします。",
         "label": "ゲームデータを保持"
       },
-      "keep_prefix": "・ランナーのプレフィックス（下の項目で削除を選べます）",
-      "keep_runners": "・インストール済みのランナーと DXVK",
+      "keep_prefix": "・互換ツールのプレフィックス（下の項目で削除を選べます）",
+      "keep_runners": "・インストール済みの互換ツールと DXVK",
       "name": "アンインストール",
       "review_button": "削除対象を確認",
       "reviewing_header": "{install_name} をアンインストールします。",
@@ -430,7 +430,7 @@
       },
       "hunting_mode": {
         "always_enabled": "常に有効",
-        "description": "XXMI のハンティングモードの動作を選びます。",
+        "description": "XXMI のハンティングモードの動作を選択します。",
         "disabled": "無効",
         "label": "ハンティングモード",
         "soft_disabled": "一時的に無効"
@@ -443,7 +443,7 @@
     }
   },
   "install_game": {
-    "advanced_title": "詳細オプション",
+    "advanced_title": "詳細設定",
     "cancel": "キャンセル",
     "change": "変更",
     "drive": "ドライブ",
@@ -454,7 +454,7 @@
     "install_button": "ゲームをインストール",
     "install_path": "インストール先",
     "insufficient_space": "ディスクの空き容量が不足しています",
-    "linux_title": "Linux オプション",
+    "linux_title": "Linux 設定",
     "locate_button": "ゲームの場所を指定",
     "location_title": "インストール先",
     "need_more": "あと {size} 必要です",
@@ -462,11 +462,11 @@
       "label": "プレフィックスのパス"
     },
     "region": {
-      "description": "ダウンロードするゲームのリージョンを選びます。",
+      "description": "ダウンロードするゲームのリージョンを選択します。",
       "label": "リージョン"
     },
     "runner_version": {
-      "description": "ゲームと一緒にダウンロードする Wine/Proton のバージョンを選びます。"
+      "description": "ゲームと一緒にダウンロードする Wine/Proton のバージョンを選択します。"
     },
     "storage": "ストレージ",
     "title_add": "インストール済みのゲームを追加",
@@ -511,11 +511,11 @@
         "label": "閉じるときに最小化"
       },
       "language": {
-        "description": "ランチャーの表示言語を選びます。",
+        "description": "ランチャーの表示言語を選択します。",
         "label": "表示言語"
       },
       "launcher_action": {
-        "description": "ゲームを起動した後のランチャーの動作を選びます。",
+        "description": "ゲームを起動した後のランチャーの動作を選択します。",
         "exit": "ランチャーを閉じる",
         "keep": "ランチャーを開いたままにする",
         "label": "ゲーム起動後の動作",
@@ -531,7 +531,7 @@
       },
       "default_runner_path": {
         "description": "Wine/Proton の各バージョンを保存する既定のフォルダーです。",
-        "label": "ランナーの既定の保存先"
+        "label": "互換ツールの既定の保存先"
       },
       "mangohud_config": {
         "description": "既定で読み込む MangoHUD の設定ファイルです。",
@@ -540,7 +540,7 @@
       "repair_steamrt": "SteamLinuxRuntime を修復",
       "steamrt3_diagnostics": "SteamLinuxRuntime 3 の診断情報",
       "steamrt4_diagnostics": "SteamLinuxRuntime 4 の診断情報",
-      "title": "Linux 設定"
+      "title": "Linux 構成"
     },
     "subtitle": "ランチャーの動作や表示を変更できます",
     "tabs": {
@@ -548,7 +548,7 @@
       "downloads": "ダウンロード",
       "files": "ファイルとパス",
       "general": "一般",
-      "linux": "Linux オプション"
+      "linux": "Linux 設定"
     },
     "title": "ランチャー設定"
   },
@@ -595,31 +595,31 @@
   "repo_manager": {
     "add_button": "リポジトリを追加",
     "add_repo_title": "リポジトリを追加",
-    "advanced_options": "詳細オプション",
+    "advanced_options": "詳細設定",
     "branch_placeholder": "ブランチを指定",
     "name_placeholder": "表示名を指定",
     "repo_placeholder": "GitHub リポジトリ（例：TwintailTeam/KeqingRepo）",
     "title": "リポジトリとマニフェスト"
   },
   "runners_page": {
-    "cannot_remove_last": "最後のランナーは削除できません",
+    "cannot_remove_last": "最後の互換ツールは削除できません",
     "install_button": "インストール",
     "installed_count": "インストール済み {installed} / 利用可能 {total} バージョン",
     "installed_label": "インストール済み",
     "installing_label": "インストール中…",
-    "no_runners": "利用できるランナーがありません",
-    "no_runners_description": "ランナーが利用できるようになると、ここにバージョンが表示されます",
+    "no_runners": "利用できる互換ツールがありません",
+    "no_runners_description": "互換ツールが利用できるようになると、ここにバージョンが表示されます",
     "open_folder_tooltip": "フォルダーを開く",
     "queued_label": "待機中",
     "remove_tooltip": "削除",
-    "title": "ランナー管理",
+    "title": "互換ツール管理",
     "versions_section": "{runner_name} のバージョン"
   },
   "sidebar": {
     "discord": "Discord",
     "downloads": "ダウンロード",
     "repositories": "リポジトリ",
-    "runners": "ランナー",
+    "runners": "互換ツール",
     "settings": "ランチャー設定",
     "support": "プロジェクトを支援"
   }
