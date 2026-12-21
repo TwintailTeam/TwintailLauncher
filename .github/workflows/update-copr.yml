@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag (e.g. ttl-v0.6.9)"
+        description: "Version tag (e.g. ttl-v3.0.0)"
         required: true
 
 jobs:
@@ -15,11 +15,7 @@ jobs:
       - name: Set version
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            RAW_VERSION=${{ github.event.inputs.version }}
-          else
-            RAW_VERSION=${{ github.event.release.tag_name }}
-          fi
+          RAW_VERSION=${{ inputs.version || github.event.release.tag_name }}
           CLEAN_VERSION="${RAW_VERSION#ttl-v}"
           echo "RAW_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
           echo "VERSION=$CLEAN_VERSION" >> $GITHUB_ENV

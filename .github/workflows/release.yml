@@ -1,0 +1,204 @@
+name: release
+
+on:
+  push:
+    tags: ["ttl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.repository.default_branch || github.ref }}
+          fetch-depth: 0
+      - name: Tag the release
+        id: tag
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          version=$(jq -r .version xiao.conf.json)
+          tag="ttl-v$version"
+          [ "$version" = "$(jq -r .version package.json)" ] || { echo "package.json version does not match xiao.conf.json version $version"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" ] || { echo "run this from $DEFAULT_BRANCH, not $GITHUB_REF_NAME"; exit 1; }
+            git rev-parse -q --verify "refs/tags/$tag" >/dev/null && { echo "$tag already exists"; exit 1; }
+            git tag "$tag"
+            git push origin "$tag"
+          else
+            [ "$GITHUB_REF_NAME" = "$tag" ] || { echo "tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+            git merge-base --is-ancestor HEAD "origin/$DEFAULT_BRANCH" || { echo "$tag is not on $DEFAULT_BRANCH"; exit 1; }
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag --title "Twintail Launcher ${TAG#ttl-}" --notes "If you are reading this I forgot to write release notes."
+
+  linux:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-latest }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    container: ghcr.io/twintailteam/xiao-ci:${{ matrix.arch }}-qt6.12.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.draft.outputs.tag }}
+      - uses: ./.github/actions/setup
+      - run: pnpm bundle:linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-${{ matrix.arch }}
+          path: |
+            src-xiao/target/release/bundle/*.deb
+          if-no-files-found: error
+
+  windows:
+    needs: draft
+    runs-on: ubuntu-latest
+    container: ghcr.io/twintailteam/xiao-ci:x86_64-qt6.12.0
+    env:
+      XWIN_CACHE_DIR: /github/home/.cache/xwin
+      BUNDLE: src-xiao/target/x86_64-pc-windows-msvc/release/bundle/windows-portable
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.draft.outputs.tag }}
+      - uses: ./.github/actions/setup
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-xwin
+      - uses: actions/cache@v6
+        with:
+          path: |
+            /github/home/.cache/xwin
+            /github/home/.cache/xiao
+          key: xwin-${{ runner.os }}
+      - run: |
+          echo "XIAO_TARGET_QT=/opt/qt/$("$QMAKE" -query QT_VERSION)/msvc2022_64" >> "$GITHUB_ENV"
+          echo "APP_NAME=$(node -p "require('./xiao.conf.json').productName")" >> "$GITHUB_ENV"
+          echo "APP_EXE=$(node -p "const c = require('./xiao.conf.json'); c.mainBinaryName || c.productName")" >> "$GITHUB_ENV"
+      - run: pnpm bundle:windows
+      # Only our own exe goes to SignPath: the bundled Qt binaries already carry The Qt Company's signature
+      - uses: ./.github/actions/sign
+        with:
+          name: portable
+          path: ${{ env.BUNDLE }}/${{ env.APP_NAME }}/${{ env.APP_EXE }}.exe
+          output: ${{ env.BUNDLE }}/signed-exe
+          verify: ${{ env.APP_EXE }}.exe
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORG_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+      - run: cp "$BUNDLE/signed-exe/$APP_EXE.exe" "$BUNDLE/$APP_NAME/$APP_EXE.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed-portable
+          path: ${{ env.BUNDLE }}/${{ env.APP_NAME }}/
+          if-no-files-found: error
+
+  installer:
+    needs: [draft, windows]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.draft.outputs.tag }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed-portable
+          path: signed
+      - name: App info
+        run: |
+          $conf = Get-Content xiao.conf.json | ConvertFrom-Json
+          $exe = if ($conf.mainBinaryName) { $conf.mainBinaryName } else { $conf.productName }
+          @(
+            "APP_NAME=$($conf.productName)"
+            "APP_EXE=$exe"
+            "APP_ID=$($conf.identifier)"
+            "APP_VERSION=$($conf.version)"
+          ) >> $env:GITHUB_ENV
+          $sig = Get-AuthenticodeSignature "signed\$exe.exe"
+          if ($sig.Status -ne 'Valid') { throw "the app exe came back $($sig.Status)" }
+      - name: NSIS
+        run: |
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          "MAKENSIS=$makensis" >> $env:GITHUB_ENV
+      - name: Write uninstaller
+        run: |
+          $defines = "/DNAME=$env:APP_NAME", "/DEXE=$env:APP_EXE", "/DIDENTIFIER=$env:APP_ID", "/DVERSION=$env:APP_VERSION"
+          New-Item -ItemType Directory -Force uninstaller | Out-Null
+          & $env:MAKENSIS @defines "/DWRITER=$env:RUNNER_TEMP\write-uninstaller.exe" "/DUNINSTALLER_OUT=$PWD\uninstaller\uninstall.exe" installer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Start-Process -Wait "$env:RUNNER_TEMP\write-uninstaller.exe"
+      - uses: ./.github/actions/sign
+        with:
+          name: uninstaller
+          path: uninstaller/
+          output: signed-uninstaller
+          verify: uninstall.exe
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORG_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+      - name: Build installer
+        run: |
+          $defines = "/DNAME=$env:APP_NAME", "/DEXE=$env:APP_EXE", "/DIDENTIFIER=$env:APP_ID", "/DVERSION=$env:APP_VERSION"
+          New-Item -ItemType Directory -Force installer | Out-Null
+          $out = "$PWD\installer\$($env:APP_NAME)_$($env:APP_VERSION)_x64-setup.exe"
+          & $env:MAKENSIS @defines "/DSOURCE=$PWD\signed" "/DUNINSTALLER=$PWD\signed-uninstaller\uninstall.exe" "/DOUTFILE=$out" installer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: ./.github/actions/sign
+        with:
+          name: installer
+          path: installer/
+          output: signed-installer
+          verify: '*-setup.exe'
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORG_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-x64
+          path: signed-installer/*-setup.exe
+          if-no-files-found: error
+
+  upload:
+    needs: [draft, linux, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.draft.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: assets
+          merge-multiple: true
+      # Stays a draft: the changelog is written by hand, publishing it starts the aur, copr and winget updates
+      - name: Upload to the draft release
+        run: gh release upload "$TAG" assets/* --clobber -R "$GITHUB_REPOSITORY"

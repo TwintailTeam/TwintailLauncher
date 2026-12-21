@@ -1,8 +1,6 @@
 allowBuilds:
   esbuild: true
-
-minimumReleaseAgeExclude:
-  - '@types/react@18.3.31'
+  "cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/9213a24a76e01c2d488f7d7bf80d235dd6498b60": true
 
 onlyBuiltDependencies:
   - esbuild

@@ -6,7 +6,7 @@ pkgdesc='@PKGDESC@'
 arch=@ARCH@
 url=@REPO_URL@
 license=@LICENSE@
-depends=@DEPENDS@
+depends=@BIN_DEPENDS@
 optdepends=@OPTDEPENDS@
 options=('!debug')
 provides=("twintaillauncher")
@@ -22,13 +22,12 @@ build() {
 
 package() {
     install -Dm755 usr/bin/twintaillauncher -t "$pkgdir/usr/bin"
-    install -Dm755 usr/lib/twintaillauncher/resources/reaper -t "$pkgdir/usr/lib/twintaillauncher/resources"
-    install -Dm755 usr/lib/twintaillauncher/resources/winetricks -t "$pkgdir/usr/lib/twintaillauncher/resources"
-    install -Dm644 usr/lib/twintaillauncher/resources/hkrpg_patch.dll -t "$pkgdir/usr/lib/twintaillauncher/resources"
-    install -Dm644 usr/lib/twintaillauncher/resources/suspend_start.exe -t "$pkgdir/usr/lib/twintaillauncher/resources"
     install -Dm644 usr/share/icons/hicolor/32x32/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/$_pkgname.png"
     install -Dm644 usr/share/icons/hicolor/128x128/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/$_pkgname.png"
-    install -Dm644 usr/share/icons/hicolor/256x256@2/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/256x256@2/apps/$_pkgname.png"
+    install -Dm644 usr/share/icons/hicolor/256x256/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$_pkgname.png"
+    install -Dm644 usr/share/icons/hicolor/512x512/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/$_pkgname.png"
     install -Dm644 usr/share/applications/twintaillauncher.desktop -t "$pkgdir/usr/share/applications"
-    cp -r usr/lib/twintaillauncher/resources/locales "$pkgdir/usr/lib/twintaillauncher/resources/"
+    # Qt runtime xiao bundles next to the real binary, usr/bin/twintaillauncher is the launcher script for it
+    install -d "$pkgdir/usr/libexec"
+    cp -a usr/libexec/. "$pkgdir/usr/libexec/"
 }

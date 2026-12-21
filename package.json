@@ -1,40 +1,35 @@
 {
     "name": "twintaillauncher",
     "private": true,
-    "version": "2.5.5",
+    "version": "3.0.0",
+    "license": "GPL-3.0-only",
     "type": "module",
+    "packageManager": "pnpm@12.29.0",
     "scripts": {
-        "dev": "vite",
-        "dev:tauri": "tauri dev",
+        "xiao": "node scripts/xiao.mjs",
+        "dev": "node scripts/xiao.mjs dev",
+        "dev:vite": "vite",
         "build": "tsc && vite build",
-        "tauri": "tauri",
-        "build:windows": "tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc",
-        "build:linux": "tauri build --target x86_64-unknown-linux-gnu",
-        "build:native": "tauri build"
+        "bundle": "node scripts/xiao.mjs bundle",
+        "bundle:linux": "node scripts/xiao.mjs bundle deb rpm appimage",
+        "bundle:windows": "node scripts/xiao.mjs bundle windows-portable --target x86_64-pc-windows-msvc --runner cargo-xwin"
     },
     "dependencies": {
-        "@floating-ui/react": "^0.27.20",
-        "@tauri-apps/api": "^2.11.1",
-        "@tauri-apps/plugin-dialog": "^2.7.3",
-        "framer-motion": "^12.43.0",
-        "lucide-react": "^0.487.0",
-        "react": "^18.3.1",
-        "react-dom": "^18.3.1"
+        "@xiao/api": "github:TwintailTeam/xiao",
+        "cissia": "github:TwintailTeam/cissia",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
     },
     "devDependencies": {
-        "@tauri-apps/cli": "^2.11.4",
-        "@types/react": "^18.3.31",
-        "@types/react-dom": "^18.3.7",
-        "@vitejs/plugin-react": "^4.7.0",
-        "autoprefixer": "^10.5.4",
-        "postcss": "^8.5.28",
-        "tailwind-scrollbar": "^3.1.0",
-        "tailwindcss": "^3.4.19",
-        "typescript": "^5.9.3",
-        "vite": "^5.4.21"
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4"
     },
     "allowScripts": {
-        "file:../esbuild@0.21.5/node_modules/esbuild": true,
-        "file:../../esbuild@0.21.5/node_modules/esbuild": true
+        "esbuild": true
     }
 }

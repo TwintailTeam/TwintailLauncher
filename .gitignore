@@ -1,6 +1,6 @@
 # Custom
 node_sources.json
-src-tauri/cargo_sources.json
+src-xiao/cargo_sources.json
 ttl-bin/
 ttl-stable-src/
 ttl-git/
@@ -19,6 +19,7 @@ node_modules
 dist
 dist-ssr
 *.local
+.xiao
 
 # Editor directories and files
 .vscode/*
@@ -30,4 +31,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-

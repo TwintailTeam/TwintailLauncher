@@ -11,35 +11,32 @@ optdepends=@OPTDEPENDS@
 makedepends=@MAKEDEPENDS@
 provides=("${_pkgname}")
 conflicts=("${_pkgname}" "twintaillauncher-bin")
-source=("${_pkgname}::git+${url}.git#branch=master")
+source=("${_pkgname}::git+${url}.git")
 sha256sums=('SKIP')
 options=('!lto' '!debug')
-
-prepare() {
-	cd $_pkgname
-	pnpm i
-}
-
-build() {
-	cd $_pkgname
-	pnpm build:native --no-bundle
-}
 
 pkgver() {
 	cd "$_pkgname"
 	printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
 }
 
-package(){
-	install -Dm644 $_pkgname/LICENSE -t $pkgdir/usr/share/licenses/$pkgname
-	install -Dm755 $_pkgname/src-tauri/resources/winetricks -t $pkgdir/usr/lib/twintaillauncher/resources/
-	install -Dm755 $_pkgname/src-tauri/resources/reaper -t $pkgdir/usr/lib/twintaillauncher/resources/
-	install -Dm644 $_pkgname/src-tauri/resources/hkrpg_patch.dll -t $pkgdir/usr/lib/twintaillauncher/resources/
-	install -Dm644 $_pkgname/src-tauri/resources/suspend_start.exe -t $pkgdir/usr/lib/twintaillauncher/resources/
-	install -Dm755 $_pkgname/src-tauri/target/release/twintaillauncher -t $pkgdir/usr/bin
-	install -Dm644 $_pkgname/twintaillauncher.desktop -t $pkgdir/usr/share/applications
-	install -Dm644 $_pkgname/src-tauri/icons/32x32.png $pkgdir/usr/share/icons/hicolor/32x32/apps/$_pkgname.png
-	install -Dm644 $_pkgname/src-tauri/icons/128x128.png $pkgdir/usr/share/icons/hicolor/128x128/apps/$_pkgname.png
-	install -Dm644 $_pkgname/src-tauri/icons/128x128@2x.png $pkgdir/usr/share/icons/hicolor/256x256@2/apps/$_pkgname.png
-	cp -r $_pkgname/src-tauri/resources/locales $pkgdir/usr/lib/twintaillauncher/resources/
+prepare() {
+	cd "$_pkgname"
+	pnpm install --frozen-lockfile
+}
+
+build() {
+	cd "$_pkgname"
+	pnpm bundle --no-bundle
+}
+
+package() {
+	cd "$_pkgname"
+	install -Dm755 src-xiao/target/release/twintaillauncher -t "$pkgdir/usr/bin"
+	install -Dm644 twintaillauncher.desktop -t "$pkgdir/usr/share/applications"
+	install -Dm644 icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/$_pkgname.png"
+	install -Dm644 icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/$_pkgname.png"
+	install -Dm644 icons/256x256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$_pkgname.png"
+	install -Dm644 icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/$_pkgname.png"
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
 }

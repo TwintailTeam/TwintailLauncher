@@ -1,0 +1,116 @@
+{
+    "productName": "TwintailLauncher",
+    "mainBinaryName": "twintaillauncher",
+    "version": "3.0.0",
+    "identifier": "twintaillauncher-reborn",
+    "build": {
+        "appDir": "src-xiao",
+        "beforeDevCommand": "pnpm dev:vite",
+        "devUrl": "http://localhost:1420",
+        "beforeBuildCommand": "pnpm build",
+        "beforeBundleCommand": "",
+        "frontendDist": "dist",
+        "additionalWatchFolders": []
+    },
+    "app": {
+        "singleInstance": true,
+        "webEngine": {
+            "matchGpu": false
+        },
+        "deepLink": {
+            "schemes": []
+        },
+        "trayIcon": {
+            "iconPath": "icons/256x256.png",
+            "tooltip": "Twintail Launcher"
+        },
+        "windows": [
+            {
+                "title": "Twintail Launcher",
+                "width": 1280,
+                "height": 720,
+                "minWidth": 1280,
+                "minHeight": 720,
+                "maxWidth": 0,
+                "maxHeight": 0,
+                "resizable": true,
+                "decorations": true,
+                "alwaysOnTop": false,
+                "center": false,
+                "fullscreen": false,
+                "maximized": false,
+                "visible": true,
+                "backgroundColor": "#140f1e",
+                "whenHidden": "keep"
+            }
+        ],
+        "security": {
+            "page": {
+                "readClipboard": false,
+                "writeClipboard": false,
+                "fileDialogs": true,
+                "createDirectories": false,
+                "registerDeepLinks": false,
+                "downloads": false
+            },
+            "opener": {
+                "schemes": [],
+                "paths": [
+                    "home",
+                    "appData"
+                ]
+            },
+            "csp": null,
+            "devCsp": null
+        }
+    },
+    "bundle": {
+        "targets": [
+            "deb",
+            "windows-portable"
+        ],
+        "icon": [
+            "icons/32x32.png",
+            "icons/128x128.png",
+            "icons/256x256.png",
+            "icons/icon.png",
+            "icons/icon.ico"
+        ],
+        "resources": [],
+        "webengineLocales": [
+            "en-US"
+        ],
+        "category": "Amusements/Games",
+        "shortDescription": "Your games, one launcher",
+        "longDescription": "Your games, one launcher",
+        "publisher": "TwintailTeam",
+        "homepage": "https://github.com/TwintailTeam/TwintailLauncher",
+        "license": "GPL-3.0-only",
+        "linux": {
+            "desktop": {
+                "categories": "Game;",
+                "genericName": "",
+                "keywords": "genshin;impact;honkai;star;rail;zenless;zone;zero;wuthering;waves;hsr;zzz;hi3;wuwa;gimi;srmi;zzmi;wwmi;himi;xxmi;ttl"
+            },
+            "deb": {
+                "section": "games",
+                "priority": "optional",
+                "maintainer": "TwintailTeam",
+                "depends": []
+            },
+            "rpm": {
+                "release": "1",
+                "epoch": 0,
+                "depends": []
+            }
+        },
+        "macOS": {
+            "minimumSystemVersion": "12.0",
+            "category": "public.app-category.games"
+        },
+        "windows": {
+            "appManifest": "<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\">\n  <dependency>\n    <dependentAssembly>\n      <assemblyIdentity type=\"win32\" name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" processorArchitecture=\"*\" publicKeyToken=\"6595b64144ccf1df\" language=\"*\" />\n    </dependentAssembly>\n  </dependency>\n  <trustInfo xmlns=\"urn:schemas-microsoft-com:asm.v3\">\n    <security>\n      <requestedPrivileges>\n        <requestedExecutionLevel level=\"requireAdministrator\" uiAccess=\"false\" />\n      </requestedPrivileges>\n    </security>\n  </trustInfo>\n</assembly>\n",
+            "appManifestPath": null
+        }
+    }
+}

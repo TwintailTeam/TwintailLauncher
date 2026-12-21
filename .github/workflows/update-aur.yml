@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag (e.g. ttl-v0.6.9)"
+        description: "Version tag (e.g. ttl-v3.0.0)"
         required: true
 
 jobs:
@@ -18,16 +18,14 @@ jobs:
           fetch-depth: 0
       - name: Set version
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_ENV
-          else
-            echo "VERSION=${{ github.event.release.tag_name }}" >> $GITHUB_ENV
-          fi
+          echo "VERSION=${{ inputs.version || github.event.release.tag_name }}" >> $GITHUB_ENV
       - name: Generate PKGBUILDs
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: bash scripts/generate_linux_pkgs.sh "${{ env.VERSION }}" aur
       - name: Publish AUR package (twintaillauncher-bin)
         if: success()
-        uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
         with:
           pkgname: twintaillauncher-bin
           pkgbuild: ./ttl-bin/PKGBUILD
@@ -38,7 +36,7 @@ jobs:
           ssh_keyscan_types: rsa,ecdsa,ed25519
       - name: Publish AUR package (twintaillauncher)
         if: success()
-        uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
         with:
           pkgname: twintaillauncher
           pkgbuild: ./ttl-stable-src/PKGBUILD
@@ -49,7 +47,7 @@ jobs:
           ssh_keyscan_types: rsa,ecdsa,ed25519
       - name: Publish AUR package (twintaillauncher-git)
         if: success()
-        uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
         with:
           pkgname: twintaillauncher-git
           pkgbuild: ./ttl-git/PKGBUILD

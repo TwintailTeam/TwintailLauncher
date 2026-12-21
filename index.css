@@ -30,7 +30,6 @@ body {
     100% { transform: rotate(360deg); }
 }
 
-/* Custom text-shadow utilities (Tailwind lacks built-in text-shadow) */
 .tw-text-shadow-sm {
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
 }
@@ -44,27 +43,22 @@ body {
     text-shadow: 0 6px 12px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.95);
 }
 
-/* 0 offset, 4px blur */
 .tw-text-shadow-0-4 {
     text-shadow: 0 0 4px rgba(0, 0, 0, 0.95);
 }
 
-/* 0 offset, core 4px strong + wider 8px soft */
 .tw-text-shadow-0-4wider {
     text-shadow: 0 0 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.6);
 }
 
-/* exact: -1px 1px 3px rgb(0 0 0), 0 0 8px rgb(0 0 0) */
 .tw-text-shadow-custom-link {
     text-shadow: -1px 1px 3px rgb(0 0 0), 0 0 8px rgb(0 0 0);
 }
 
-/* same strength core + extra wide spread layer */
 .tw-text-shadow-custom-link-wide {
     text-shadow: -1px 1px 3px rgb(0 0 0), 0 0 8px rgb(0 0 0), 0 0 14px rgb(0 0 0);
 }
 
-/* Show scrollbar only on hover for scrollable containers */
 .hover-scrollbar {
     /* Reserve space to avoid layout shift */
     scrollbar-gutter: stable both-edges;
@@ -72,7 +66,6 @@ body {
     scrollbar-color: transparent transparent; /* initially invisible */
 }
 .hover-scrollbar:hover {
-    /* thumb color, track color */
     scrollbar-color: rgba(255,255,255,0.35) transparent; /* Firefox */
 }
 .hover-scrollbar::-webkit-scrollbar {
@@ -104,12 +97,3 @@ body {
     border-radius: 9999px;
 }
 .hover-scrollbar:hover::-webkit-scrollbar-corner { background: transparent; }
-
-/* Hide scrollbars cross-browser for elements using the Tailwind-like class 'scrollbar-none' */
-.scrollbar-none {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
-}
-.scrollbar-none::-webkit-scrollbar { /* Chrome, Safari */
-    display: none;
-}
