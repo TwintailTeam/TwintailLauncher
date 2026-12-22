@@ -18,7 +18,7 @@
             "matchGpu": false
         },
         "deepLink": {
-            "schemes": []
+            "schemes": ["ttl"]
         },
         "trayIcon": {
             "iconPath": "icons/256x256.png",
