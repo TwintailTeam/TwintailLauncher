@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke, listen } from "@xiao/api";
-import { FOCUS_RING, HomeIcon, PageHeader, type Tone } from "cissia";
+import { HomeIcon, Input, PageHeader, type Tone } from "cissia";
 
 export type GameRegion = Record<string, any>;
 type Game = { key: string; name: string; repo: string; regions: GameRegion[] };
@@ -25,7 +25,7 @@ export default function Homepage({ theme, onSelect, onBack }: { theme: Tone; onS
                 <PageHeader icon={HomeIcon} tone={theme} title="Home" subtitle={`${games.length} games available`} onBack={() => onBack?.()} backLabel="Back" />
             </div>
             <div className="px-8 pt-6">
-                <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search games, developers or publishers..." className={`w-full rounded-xl bg-zinc-900/60 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none ${FOCUS_RING[theme]}`} />
+                <Input variant="search" tone={theme} label="Search games" placeholder="Search games, developers or publishers..." value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="flex-1 overflow-y-auto p-8 scrollbar-thin scrollbar-thumb-white/20 hover:scrollbar-thumb-white/30 scrollbar-track-transparent">
                 {shown.length === 0 ? (

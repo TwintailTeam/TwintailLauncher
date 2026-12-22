@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { invoke, listen, opener } from "@xiao/api";
 import {
+    Background,
     Banner,
     Button,
     DialogOverlay,
     DiscordIcon,
     DownloadIcon,
     FolderOpenIcon,
-    HeartIcon,
+    HandHeartIcon,
     HomeIcon,
+    InfoOverlay,
     isLinux,
     KofiIcon,
     LiberapayIcon,
     OpenCollectiveIcon,
+    PageBackdrop,
     PageOverlay,
     PlayIcon,
     SettingsIcon,
@@ -22,7 +25,6 @@ import {
     WarningIcon,
     WineIcon
 } from "cissia";
-import Background from "./components/background";
 import AppSettings from "./pages/app_settings";
 import Homepage, { type GameRegion } from "./pages/homepage";
 
@@ -44,7 +46,6 @@ export default function App() {
     const changePage = (next: Page) => {
         (document.activeElement as HTMLElement | null)?.blur();
         if (next) setDonateOpen(false);
-        // Without a selected game there is no game screen to go back to
         setPage(next || selected ? next : "home");
     };
 
@@ -82,14 +83,8 @@ export default function App() {
 
     return (
         <main className="group/main relative isolate w-full h-screen flex flex-row overflow-hidden select-none">
-            <Background live={background?.live_background} still={background?.background} theme={theme} pageOpen={page !== ""} />
-
-            <div className={`absolute inset-0 left-16 z-15 bg-black/50 pointer-events-none transition-opacity duration-300 ease-out ${page === "" ? "opacity-0" : "opacity-100"}`} aria-hidden />
-            <div className={`absolute inset-0 z-20 pointer-events-none transition-opacity duration-300 ease-out ${page === "" ? "opacity-0" : "opacity-100"}`} aria-hidden>
-                <div className="absolute inset-0 bg-linear-to-br from-white/8 via-white/3 to-white/6" />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.25)_70%,rgba(0,0,0,0.4)_100%)]" />
-                <div className="absolute inset-0 frost-grid opacity-[0.06]" />
-            </div>
+            <Background live={background?.live_background} still={background?.background} tone={theme} pageOpen={page !== ""} />
+            <PageBackdrop open={page !== ""} />
 
             {launcherState.offline ? (
                 <Banner tone="warning" icon={<WarningIcon className="w-4 h-4 text-amber-900" />}>
@@ -117,15 +112,15 @@ export default function App() {
                             <SidebarItem icon={WineIcon} tone={theme} label="Runner Manager" active={page === "runners" || hover === "runners"} onClick={() => togglePage("runners")} />
                         </div>
                     )}
-                    <div {...hoverProps("settings")}>
-                        <SidebarItem icon={SettingsIcon} tone={theme} label="Application Settings" active={page === "app_settings" || hover === "settings"} onClick={() => togglePage("app_settings")} />
+                    <div {...hoverProps("app_settings")}>
+                        <SidebarItem icon={SettingsIcon} tone={theme} label="Application Settings" active={page === "app_settings" || hover === "app_settings"} onClick={() => togglePage("app_settings")} />
                     </div>
                     <div {...hoverProps("discord")}>
                         <SidebarItem icon={DiscordIcon} tone={theme} label="Discord" active={hover === "discord"} onClick={() => opener.openUrl("https://discord.gg/nDMJDwuj7s")} />
                     </div>
                     <div className="relative">
                         <div {...hoverProps("donate")}>
-                            <SidebarItem variant="queue" icon={HeartIcon} tone={theme} label="Donate" hasActivity={donatePing} tooltipDisabled={donateOpen} active={donateOpen || hover === "donate"} onClick={() => { if (!donateOpen) changePage(""); setDonateOpen(!donateOpen); }} />
+                            <SidebarItem variant="queue" icon={HandHeartIcon} tone={theme} label="Donate" hasActivity={donatePing} tooltipDisabled={donateOpen} active={donateOpen || hover === "donate"} onClick={() => { if (!donateOpen) changePage(""); setDonateOpen(!donateOpen); }} />
                         </div>
                         <div className={`absolute left-full top-1/2 -translate-y-1/2 ml-5 flex flex-row items-center gap-2 px-3 py-2 rounded-2xl border border-white/10 bg-black/50 shadow-2xl transition-all duration-300 ease-out ${donateOpen ? "opacity-100 [clip-path:inset(0_0%_0_-10px)]" : "opacity-0 [clip-path:inset(0_100%_0_-10px)] pointer-events-none"}`}>
                             <div className="absolute right-full top-1/2 -translate-y-1/2 w-2 h-4 bg-black/50 [clip-path:polygon(100%_0,0_50%,100%_100%)]" />
@@ -139,18 +134,8 @@ export default function App() {
                 </div>
             </nav>
 
-            {selected && (
-                <div className={`absolute bottom-8 left-24 max-w-md transition-all duration-200 ${page === "" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`} aria-hidden={page !== ""}>
-                    <div className="flex items-center gap-3 bg-black/50 rounded-xl border border-white/10 p-4 shadow-lg">
-                        {selected.icon && <img src={selected.icon} alt="" className="w-12 h-12 rounded-lg border border-white/10 object-cover shrink-0" />}
-                        <div className="min-w-0">
-                            <h1 className="text-lg font-semibold text-white truncate">{selected.display_name}</h1>
-                            <p className="text-sm text-white/50 truncate">{selected.region}</p>
-                            {/* TODO: Installed games show their installed version and an update available badge */}
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* TODO: Installed games show their installed version and an update available badge */}
+            <InfoOverlay visible={!!selected && page === ""} title={selected?.display_name} icon={selected?.icon} subtitle={selected?.region} />
 
             <div className={`absolute bottom-8 right-16 flex flex-row gap-4 transition-all duration-200 ${page === "" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`} aria-hidden={page !== ""}>
                 <div className="flex flex-col items-center gap-1">
