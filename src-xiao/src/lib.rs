@@ -1,28 +1,10 @@
-use serde::Deserialize;
-use xiao::{AppHandle, XiaoCommand};
-
+mod commands;
 mod managers;
 #[allow(dead_code)]
 mod proto;
 mod utils;
 
 xiao::include_config!();
-
-pub struct Greet;
-
-#[derive(Deserialize)]
-pub struct GreetArgs {
-    name: String,
-}
-
-impl XiaoCommand for Greet {
-    type Args = GreetArgs;
-    type Output = String;
-
-    fn name() -> &'static str { "greet" }
-
-    fn execute(_app: &AppHandle, args: Self::Args) -> Result<Self::Output, String> { Ok(format!("Hello, {}! You've been greeted from Rust!", args.name)) }
-}
 
 pub fn run() {
     let logger =
@@ -52,15 +34,21 @@ pub fn run() {
                     }
                 }
             });
+
             utils::tray::init_tray(app);
         });
     });
 
     let on_close: xiao::EventHandler = Box::new(utils::tray::on_close_requested);
 
-    shell.logger(logger).listeners(std::collections::HashMap::from([("app://ready", on_ready), ("window://close-requested", on_close)])).commands(xiao::commands![Greet]).on_exit(|app| {
-        if let Some(db) = app.try_state::<managers::database_manager::DbInstances>() {
-            utils::run_async_command(async { db.0.lock().await.get("db").unwrap().close().await });
-        }
-    }).run();
+    shell
+        .logger(logger)
+        .listeners(std::collections::HashMap::from([("app://ready", on_ready), ("window://close-requested", on_close)]))
+        .commands(xiao::commands![commands::settings::GetAppSettings, commands::settings::SetAppSettings, commands::app::AnswerPrompt, commands::app::GetLauncherState])
+        .on_exit(|app| {
+            if let Some(db) = app.try_state::<managers::database_manager::DbInstances>() {
+                utils::run_async_command(async { db.0.lock().await.get("db").unwrap().close().await });
+            }
+        })
+        .run();
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { config, dialog, opener } from "@xiao/api";
-import { Button, DiscordIcon, FolderIcon, GitHubIcon, HeartIcon, InfoIcon, Input, isLinux, PageHeader, PathInput, Section, Select, SettingsIcon, type Tab, Tabs, Toggle } from "cissia";
+import { Button, DiscordIcon, FolderIcon, GitHubIcon, HeartIcon, InfoIcon, Input, isLinux, PageHeader, PathInput, Section, Select, SettingsIcon, type Tab, Tabs, Toggle, type Tone } from "cissia";
 
 const TABS: Tab[] = [
     { id: "general", label: "General", icon: SettingsIcon, color: "info" },
@@ -8,76 +8,58 @@ const TABS: Tab[] = [
     { id: "about", label: "About", icon: InfoIcon, color: "pink" },
 ];
 
-// application_settings defaults, until the backend provides data
-const DEFAULTS = {
-    boot_startup: false,
-    tray_hide: false,
-    download_speed_limit: 0,
-    app_lang: "en_US",
-    stranger_repo_update_check: false,
-    game_start_action: 0,
-    app_theme: 0,
-    default_install_path: "",
-    default_compat_runner_path: "",
-    default_compat_prefix_path: "",
-    compat_runtime_path: "",
-    default_addon_path: "",
-    xxmi_path: "",
-    keqingunlock_path: "",
-};
-
-export default function AppSettings({ onBack }: { onBack: () => void }) {
+export default function AppSettings({ settings, theme, update, onBack }: { settings: Record<string, any>; theme: Tone; update: (key: string, value: boolean | number | string) => void; onBack: () => void }) {
     const [tab, setTab] = useState("general");
     const [tabAnim, setTabAnim] = useState("animate-fadeIn");
-    const [settings, setSettings] = useState(DEFAULTS);
     const [version, setVersion] = useState("");
 
-    useEffect(() => { config<{ version: string }>().then((c) => setVersion(c.version)); }, []);
-
-    const update = <K extends keyof typeof DEFAULTS>(key: K, value: (typeof DEFAULTS)[K]) => setSettings({ ...settings, [key]: value });
-    const browse = () => dialog.folder();
-    // Content slides up when moving to a tab further down the list, down when moving up
-    const changeTab = (id: string) => {
-        setTabAnim(TABS.findIndex((t) => t.id === id) > TABS.findIndex((t) => t.id === tab) ? "animate-slideUp" : "animate-slideDown");
-        setTab(id);
-    };
+    useEffect(() => {
+        config<{ version: string }>().then((c) => setVersion(c.version));
+    }, []);
 
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden">
-            <PageHeader icon={SettingsIcon} title="Application Settings" subtitle="Configure how the launcher behaves" onBack={onBack} backLabel="Back" />
+            <PageHeader icon={SettingsIcon} tone={theme} title="Application Settings" subtitle="Configure how the launcher behaves" onBack={onBack} backLabel="Back" />
             <div className="flex flex-1 overflow-hidden">
-                <Tabs tabs={TABS} activeTab={tab} onTabChange={changeTab} />
+                <Tabs tabs={TABS} activeTab={tab} onTabChange={(id: string) => {
+                    setTabAnim(TABS.findIndex((t) => t.id === id) > TABS.findIndex((t) => t.id === tab) ? "animate-slideUp" : "animate-slideDown");
+                    setTab(id);
+                }} />
                 <div key={tab} className={`flex-1 overflow-y-auto p-8 scrollbar-thin scrollbar-thumb-white/20 hover:scrollbar-thumb-white/30 scrollbar-track-transparent ${tabAnim}`}>
                     {tab === "general" && (
                         <>
                             <Section title="General">
-                                <Toggle label="Start on boot" description="Start the launcher when you log in." checked={settings.boot_startup} onChange={(val) => update("boot_startup", val)} />
-                                <Toggle label="Hide to tray" description="Closing the window hides the launcher to the system tray." checked={settings.tray_hide} onChange={(val) => update("tray_hide", val)} />
-                                <Select label="On game start" description="What the launcher does when a game starts." value={`${settings.game_start_action}`} onChange={(val) => update("game_start_action", Number(val))} options={[
+                                <Toggle tone={theme} label="Donation reminder" description="Show donation reminder." checked={!!settings.donation_annoy} onChange={(val) => update("donation_annoy", val)} />
+                                <Toggle tone={theme} label="Start on boot" description="Start the launcher when you log in." checked={!!settings.boot_startup} onChange={(val) => update("boot_startup", val)} />
+                                <Toggle tone={theme} label="Hide to tray" description="Closing the window hides the launcher to the system tray." checked={settings.tray_hide > 0} onChange={(val) => update("tray_hide", val)} />
+                                <Select tone={theme} label="On game start" description="What the launcher does when a game starts." value={`${settings.game_start_action}`} onChange={(val) => update("game_start_action", Number(val))} options={[
                                     { value: "0", label: "Exit" },
                                     { value: "1", label: "Keep open" },
                                     { value: "2", label: "Minimize" },
                                 ]} />
                             </Section>
                             <Section title="Customization">
-                                <Select label="Language" description="Language of the launcher." value={settings.app_lang} onChange={(val) => update("app_lang", val)} options={[{ value: "en_US", label: "English" }]} />
-                                <Select label="Theme" description="Colour of the launcher." value={`${settings.app_theme}`} onChange={(val) => update("app_theme", Number(val))} options={[
-                                    { value: "0", label: "Accent" },
-                                    { value: "1", label: "Info" },
-                                    { value: "2", label: "Success" },
-                                    { value: "3", label: "Warning" },
-                                    { value: "4", label: "Caution" },
-                                    { value: "5", label: "Danger" },
-                                    { value: "6", label: "Soft" },
-                                    { value: "7", label: "Deep" },
-                                    { value: "8", label: "Discord" },
+                                <Select tone={theme} label="Language" description="Language of the launcher." value={settings.app_lang} onChange={(val) => update("app_lang", val)} options={[
+                                    { value: "en_US", label: "English" }
+                                ]} />
+                                <Select tone={theme} label="Theme" description="Colour of the launcher." value={`${settings.app_theme}`} onChange={(val) => update("app_theme", Number(val))} options={[
+                                    { value: "0", label: "Purple (Default)" },
+                                    { value: "1", label: "Blue" },
+                                    { value: "2", label: "Grass" },
+                                    { value: "3", label: "Orange" },
+                                    { value: "4", label: "Yellow" },
+                                    { value: "5", label: "Red" },
+                                    { value: "6", label: "Frost" },
+                                    { value: "7", label: "Gray" },
+                                    { value: "8", label: "Blurple" },
                                     { value: "9", label: "Pink" },
-                                    { value: "10", label: "Emerald" },
+                                    { value: "10", label: "Mint" },
+                                    { value: "11", label: "White" },
                                 ]} />
                             </Section>
                             <Section title="Downloads">
-                                <Toggle label="Update third party repositories" description="Check third party repositories for updates on startup." checked={settings.stranger_repo_update_check} onChange={(val) => update("stranger_repo_update_check", val)} />
-                                <Input label="Speed limit" description="Maximum download speed in KB/s, 0 means unlimited." type="number" min={0} value={settings.download_speed_limit} onChange={(e) => update("download_speed_limit", Number(e.target.value))} />
+                                <Toggle tone={theme} label="Update third party repositories" description="Check third party repositories for updates on startup." checked={!!settings.stranger_repo_update_check} onChange={(val) => update("stranger_repo_update_check", val)} />
+                                <Input tone={theme} label="Speed limit" description="Maximum download speed in KB/s, 0 means unlimited." type="number" min={0} value={settings.download_speed_limit} onChange={(e) => update("download_speed_limit", Number(e.target.value))} />
                             </Section>
                         </>
                     )}
@@ -85,18 +67,18 @@ export default function AppSettings({ onBack }: { onBack: () => void }) {
                     {tab === "files" && (
                         <>
                             <Section title="Games">
-                                <PathInput label="Default install location" description="Where new games are installed." value={settings.default_install_path} onChange={(val) => update("default_install_path", val)} onBrowse={browse} />
+                                <PathInput tone={theme} label="Default install location" description="Where new games are installed." value={settings.default_install_path} onChange={(val) => update("default_install_path", val)} onBrowse={() => dialog.folder()} />
                             </Section>
                             <Section title="Addons">
-                                <PathInput label="Addons location" description="Where addons are installed." value={settings.default_addon_path} onChange={(val) => update("default_addon_path", val)} onBrowse={browse} />
-                                <PathInput label="XXMI location" description="Where XXMI is installed." value={settings.xxmi_path} onChange={(val) => update("xxmi_path", val)} onBrowse={browse} />
-                                <PathInput label="KeqingUnlock location" description="Where KeqingUnlock is installed." value={settings.keqingunlock_path} onChange={(val) => update("keqingunlock_path", val)} onBrowse={browse} />
+                                <PathInput tone={theme} label="Addons location" description="Where addons are installed." value={settings.default_addon_path} onChange={(val) => update("default_addon_path", val)} onBrowse={() => dialog.folder()} />
+                                <PathInput tone={theme} label="XXMI location" description="Where XXMI is installed." value={settings.xxmi_path} onChange={(val) => update("xxmi_path", val)} onBrowse={() => dialog.folder()} />
+                                <PathInput tone={theme} label="KeqingUnlock location" description="Where KeqingUnlock is installed." value={settings.keqingunlock_path} onChange={(val) => update("keqingunlock_path", val)} onBrowse={() => dialog.folder()} />
                             </Section>
                             {isLinux && (
                                 <Section title="Compatibility">
-                                    <PathInput label="Runners location" description="Where compatibility runners are installed." value={settings.default_compat_runner_path} onChange={(val) => update("default_compat_runner_path", val)} onBrowse={browse} />
-                                    <PathInput label="Prefixes location" description="Where Wine prefixes for games are created." value={settings.default_compat_prefix_path} onChange={(val) => update("default_compat_prefix_path", val)} onBrowse={browse} />
-                                    <PathInput label="Runtimes location" description="Where Steam Linux Runtimes are installed." value={settings.compat_runtime_path} onChange={(val) => update("compat_runtime_path", val)} onBrowse={browse} />
+                                    <PathInput tone={theme} label="Runners location" description="Where compatibility runners are installed." value={settings.default_compat_runner_path} onChange={(val) => update("default_compat_runner_path", val)} onBrowse={() => dialog.folder()} />
+                                    <PathInput tone={theme} label="Prefixes location" description="Where Wine prefixes for games are created." value={settings.default_compat_prefix_path} onChange={(val) => update("default_compat_prefix_path", val)} onBrowse={() => dialog.folder()} />
+                                    <PathInput tone={theme} label="Runtimes location" description="Where Steam Linux Runtimes are installed." value={settings.compat_runtime_path} onChange={(val) => update("compat_runtime_path", val)} onBrowse={() => dialog.folder()} />
                                 </Section>
                             )}
                         </>

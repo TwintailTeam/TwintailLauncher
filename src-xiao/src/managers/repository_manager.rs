@@ -106,18 +106,20 @@ impl Repository {
             let synced = repo.cleanup_state().and_then(|_| repo.reference(&local_branch, commit.id(), true, "")).and_then(|_| repo.set_head(&local_branch)).and_then(|_| repo.reset(commit.as_object(), git2::ResetType::Hard, None)).and_then(|_| repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force().remove_untracked(true).remove_ignored(true))));
 
             match synced {
-                Ok(()) => return match self.index() {
-                    Ok(_) => {
-                        log::info!("Synced {} ({}) to {}", self.id, self.branch, commit.id());
-                        Ok(())
-                    }
-                    Err(e) => {
-                        drop(commit);
-                        drop(repo);
-                        let _ = std::fs::remove_dir_all(&self.path);
-                        Err(git2::Error::from_str(&format!("{} ({}) is not a valid repository, it has been removed: {e}", self.id, self.branch)))
-                    }
-                },
+                Ok(()) => {
+                    return match self.index() {
+                        Ok(_) => {
+                            log::info!("Synced {} ({}) to {}", self.id, self.branch, commit.id());
+                            Ok(())
+                        }
+                        Err(e) => {
+                            drop(commit);
+                            drop(repo);
+                            let _ = std::fs::remove_dir_all(&self.path);
+                            Err(git2::Error::from_str(&format!("{} ({}) is not a valid repository, it has been removed: {e}", self.id, self.branch)))
+                        }
+                    };
+                }
                 Err(e) if attempt == 0 => {
                     log::warn!("Local copy of {} is broken, recloning: {e}", self.id);
                     drop(commit);
