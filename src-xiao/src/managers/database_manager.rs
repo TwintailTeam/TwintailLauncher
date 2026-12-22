@@ -20,11 +20,24 @@ impl DbInstances {
         let pool: sqlx::Pool<sqlx::Sqlite> = sqlx::Pool::connect(conn_url.to_str().unwrap()).await.unwrap();
         tmp.insert(String::from("db"), pool.clone());
 
-        let migrator = sqlx::migrate::Migrator::new(MigrationList(super::DB_MIGRATIONS)).await.unwrap();
+        let migrator = sqlx::migrate::Migrator::new(MigrationList(super::db_migrations())).await.unwrap();
         migrator.run(&pool).await.unwrap();
-        log::info!("Loaded database store...");
 
+        // Set app data paths properly
+        let columns: Vec<String> = sqlx::query_scalar("SELECT name FROM pragma_table_info('application_settings') WHERE upper(type) = 'TEXT'").fetch_all(&pool).await.unwrap();
+        let set = columns.iter().map(|column| format!("\"{column}\" = REPLACE(\"{column}\", '%appdata%', $1)")).collect::<Vec<_>>().join(", ");
+        sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE application_settings SET {set}"))).bind(data_path.to_str().unwrap()).execute(&pool).await.unwrap();
+
+        // Init default paths
+        if let Some(row) = sqlx::query("SELECT * FROM application_settings WHERE id = 1").fetch_optional(&pool).await.unwrap() {
+            for path in columns.iter().map(|column| std::path::PathBuf::from(sqlx::Row::get::<String, _>(&row, column.as_str()))).filter(|path| path.starts_with(&data_path) && !path.exists()) {
+                if let Err(e) = std::fs::create_dir_all(&path) {
+                    log::warn!("Failed to create {}: {e}", path.display());
+                }
+            }
+        }
         drop(tmp);
+        log::info!("Loaded database store...");
         instances
     }
 

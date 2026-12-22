@@ -56,5 +56,11 @@ pub fn run() {
         });
     });
 
-    shell.logger(logger).listeners(std::collections::HashMap::from([("app://ready", on_ready)])).commands(xiao::commands![Greet]).run();
+    let on_close: xiao::EventHandler = Box::new(utils::tray::on_close_requested);
+
+    shell.logger(logger).listeners(std::collections::HashMap::from([("app://ready", on_ready), ("window://close-requested", on_close)])).commands(xiao::commands![Greet]).on_exit(|app| {
+        if let Some(db) = app.try_state::<managers::database_manager::DbInstances>() {
+            utils::run_async_command(async { db.0.lock().await.get("db").unwrap().close().await });
+        }
+    }).run();
 }

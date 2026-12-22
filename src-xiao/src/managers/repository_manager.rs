@@ -1,8 +1,5 @@
 use std::io::Read;
 
-const MAX_MANIFEST_SIZE: u64 = 1024 * 1024 * 1024; // 1 GiB
-const REPOSITORY_VERSION: i64 = 2;
-
 #[derive(Debug, Clone)]
 pub struct Repository {
     pub id: String,
@@ -135,8 +132,8 @@ impl Repository {
 
     pub fn index(&self) -> std::io::Result<RepositoryIndex> {
         let index: RepositoryIndex = serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(self.path.join("repository.json"))?))?;
-        if index.version != REPOSITORY_VERSION {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("repository.json version {} is not supported, only version {REPOSITORY_VERSION} manifests are accepted!", index.version)));
+        if index.version != super::REPOSITORY_VERSION {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("repository.json version {} is not supported, only version {} manifests are accepted!", index.version, super::REPOSITORY_VERSION)));
         }
         Ok(index)
     }
@@ -146,9 +143,9 @@ impl Repository {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("Invalid manifest id: {id}")));
         }
         let mut bytes = Vec::new();
-        zstd::stream::read::Decoder::new(std::fs::File::open(self.path.join(format!("{id}.ttm")))?)?.take(MAX_MANIFEST_SIZE + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 > MAX_MANIFEST_SIZE {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{id}.ttm is larger than {MAX_MANIFEST_SIZE} bytes!")));
+        zstd::stream::read::Decoder::new(std::fs::File::open(self.path.join(format!("{id}.ttm")))?)?.take(super::MAX_MANIFEST_SIZE + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > super::MAX_MANIFEST_SIZE {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{id}.ttm is larger than {} bytes!", super::MAX_MANIFEST_SIZE)));
         }
         prost::Message::decode(bytes.as_slice()).map_err(std::io::Error::other)
     }
