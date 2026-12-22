@@ -1,6 +1,6 @@
 allowBuilds:
   esbuild: true
-  "cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/239048d81fec95da1a865089aeb229679cae9255": true
+  "cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/51be601cd65e6bc2ae8c75195f14fdf18a74ab87": true
 
 onlyBuiltDependencies:
   - esbuild

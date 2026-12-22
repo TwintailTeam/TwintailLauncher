@@ -24,19 +24,8 @@ pub fn run() {
             let data_dir = app.path().app_data_dir().unwrap();
 
             let manifests_dir = data_dir.join("manifests");
-
             app.manage(utils::run_async_command(managers::database_manager::DbInstances::setup_database(data_dir)));
-
-            let handle = app.clone();
-            std::thread::spawn(move || {
-                for (url, branch) in managers::DEFAULT_REPOSITORIES {
-                    if let Err(e) = managers::repository_manager::Repository::new(&manifests_dir, url, branch).and_then(|repository| repository.sync()) {
-                        log::error!("Failed to sync {url} ({branch}): {e}");
-                    }
-                }
-                handle.emit("launcher://repository-sync", serde_json::json!({}));
-            });
-
+            managers::repository_manager::auto_sync(app.clone(), manifests_dir);
             utils::tray::init_tray(app);
         });
     });

@@ -58,7 +58,7 @@ export default function AppSettings({ settings, theme, update, onBack }: { setti
                                 ]} />
                             </Section>
                             <Section title="Downloads">
-                                <Toggle tone={theme} label="Update third party repositories" description="Check third party repositories for updates on startup." checked={!!settings.stranger_repo_update_check} onChange={(val) => update("stranger_repo_update_check", val)} />
+                                <Toggle tone={theme} label="Update third party repositories" description="Check third party repositories for updates." checked={!!settings.stranger_repo_update_check} onChange={(val) => update("stranger_repo_update_check", val)} />
                                 <Input tone={theme} label="Speed limit" description="Maximum download speed in KB/s, 0 means unlimited." type="number" min={0} value={settings.download_speed_limit} onChange={(e) => update("download_speed_limit", Number(e.target.value))} />
                             </Section>
                         </>

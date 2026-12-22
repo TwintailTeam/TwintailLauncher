@@ -1,23 +1,14 @@
-import { useEffect, useState } from "react";
-import { invoke, listen } from "@xiao/api";
+import { useState } from "react";
 import { HomeIcon, Input, PageHeader, type Tone } from "cissia";
 
 export type GameRegion = Record<string, any>;
-type Game = { key: string; name: string; repo: string; regions: GameRegion[] };
+export type Game = { key: string; name: string; repo: string; regions: GameRegion[] };
 
 // TODO: temp UI ugly as fuck remake...
-export default function Homepage({ theme, onSelect, onBack }: { theme: Tone; onSelect: (region: GameRegion) => void; onBack?: () => void }) {
-    const [games, setGames] = useState<Game[]>([]);
+export default function Homepage({ games, theme, onSelect, onBack }: { games: Game[]; theme: Tone; onSelect: (region: GameRegion) => void; onBack?: () => void }) {
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
     const shown = games.filter((game) => !query || [game.name, ...game.regions.flatMap((region) => [region.display_name, region.region, region.developer, region.publisher])].some((text) => text.toLowerCase().includes(query)));
-
-    useEffect(() => {
-        const load = () => invoke<Game[]>("get_games").then(setGames);
-        load();
-        const unlisten = listen("launcher://repository-sync", load);
-        return () => { unlisten.then((stop) => stop()); };
-    }, []);
 
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden">

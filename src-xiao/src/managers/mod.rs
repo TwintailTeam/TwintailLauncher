@@ -12,6 +12,7 @@ pub(crate) fn db_migrations() -> Vec<Migration> {
 
 const MAX_MANIFEST_SIZE: u64 = 1024 * 1024 * 1024; // 1 GiB
 const REPOSITORY_VERSION: i64 = 2;
+pub(crate) const REPOSITORY_SYNC_INTERVAL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
 pub(crate) const DEFAULT_REPOSITORIES: &[(&str, &str)] = &[
     ("https://github.com/TwintailTeam/default-games", "main"),

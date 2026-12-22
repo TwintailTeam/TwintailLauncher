@@ -26,7 +26,7 @@ import {
     WineIcon
 } from "cissia";
 import AppSettings from "./pages/app_settings";
-import Homepage, { type GameRegion } from "./pages/homepage";
+import Homepage, { type Game } from "./pages/homepage";
 
 type Page = "" | "home" | "downloads" | "runners" | "app_settings";
 
@@ -40,8 +40,6 @@ export default function App() {
     const installed = false;
     const [page, setPage] = useState<Page>(installed ? "" : "home");
     const [hover, setHover] = useState("");
-    const [selected, setSelected] = useState<GameRegion>();
-    const background = page === "home" ? undefined : selected;
 
     const changePage = (next: Page) => {
         (document.activeElement as HTMLElement | null)?.blur();
@@ -80,6 +78,30 @@ export default function App() {
         });
     };
     // === Application settings ===
+
+    // === Games list ===
+    const [games, setGames] = useState<Game[]>([]);
+    const [selectedId, setSelectedId] = useState("");
+    const selected = games.flatMap((game) => game.regions).find((region) => region.id === selectedId);
+    useEffect(() => {
+        const load = () => invoke<Game[]>("get_games").then(setGames);
+        load();
+        const unlisten = listen("launcher://repository-sync", load);
+        return () => { unlisten.then((stop) => stop()); };
+    }, []);
+    useEffect(() => preconnectAssetHosts(games), [games]);
+
+    const [homeMounted, setHomeMounted] = useState(page === "home");
+    useEffect(() => {
+        if (page === "home") {
+            setHomeMounted(true);
+            return;
+        }
+        const timer = setTimeout(() => setHomeMounted(false), 300);
+        return () => clearTimeout(timer);
+    }, [page]);
+    const background = page === "home" ? undefined : selected;
+    // === Games list ===
 
     return (
         <main className="group/main relative isolate w-full h-screen flex flex-row overflow-hidden select-none">
@@ -164,7 +186,7 @@ export default function App() {
             ]} />
 
             <PageOverlay open={page === "home"} onClose={() => changePage("")}>
-                <Homepage theme={theme} onSelect={(region) => { setSelected(region); setPage(""); }} onBack={selected ? () => changePage("") : undefined} />
+                {(homeMounted || page === "home") && <Homepage games={games} theme={theme} onSelect={(region) => { setSelectedId(region.id); setPage(""); }} onBack={selected ? () => changePage("") : undefined} />}
             </PageOverlay>
 
             <PageOverlay open={page === "app_settings"} onClose={() => changePage("")}>
@@ -172,4 +194,18 @@ export default function App() {
             </PageOverlay>
         </main>
     );
+}
+
+function preconnectAssetHosts(games: Game[]) {
+    const urls: string[] = games.flatMap((game) => game.regions.flatMap((region) => [region.icon, region.hero, region.background, region.live_background])).filter(Boolean);
+    const origins = new Set(urls.flatMap((url) => { try { return [new URL(url).origin]; } catch { return []; } }));
+    for (const origin of origins) {
+        if (document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) continue;
+        for (const rel of ["dns-prefetch", "preconnect"]) {
+            const link = document.createElement("link");
+            link.rel = rel;
+            link.href = origin;
+            document.head.appendChild(link);
+        }
+    }
 }

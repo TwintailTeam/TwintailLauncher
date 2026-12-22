@@ -41,7 +41,7 @@ impl Repository {
             .collect()
     }
 
-    pub fn sync(&self) -> Result<(), git2::Error> {
+    pub fn sync(&self) -> Result<bool, git2::Error> {
         static SYNC_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let _guard = SYNC_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let local_branch = format!("refs/heads/{}", self.branch);
@@ -89,8 +89,13 @@ impl Repository {
 
             let mut fetch_options = git2::FetchOptions::new();
             fetch_options.remote_callbacks(callbacks).download_tags(git2::AutotagOption::None).prune(git2::FetchPrune::On);
-            if let Err(e) = repo.find_remote("origin")?.fetch(&[format!("+{local_branch}:{remote_branch}")], Some(&mut fetch_options), None) {
-                log::warn!("Failed to fetch {} ({}), keeping the local copy: {e}", self.id, self.branch);
+            let fetched = repo.find_remote("origin")?.fetch(&[format!("+{local_branch}:{remote_branch}")], Some(&mut fetch_options), None);
+            if let Err(e) = fetched {
+                if repo.head().is_err() {
+                    drop(repo);
+                    let _ = std::fs::remove_dir_all(&self.path);
+                }
+                return Err(e);
             }
 
             let commit = match repo.refname_to_id(&remote_branch) {
@@ -103,14 +108,18 @@ impl Repository {
                     return Err(e);
                 }
             };
+            let previous = repo.refname_to_id(&local_branch).ok();
             let synced = repo.cleanup_state().and_then(|_| repo.reference(&local_branch, commit.id(), true, "")).and_then(|_| repo.set_head(&local_branch)).and_then(|_| repo.reset(commit.as_object(), git2::ResetType::Hard, None)).and_then(|_| repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force().remove_untracked(true).remove_ignored(true))));
 
             match synced {
                 Ok(()) => {
                     return match self.index() {
                         Ok(_) => {
-                            log::info!("Synced {} ({}) to {}", self.id, self.branch, commit.id());
-                            Ok(())
+                            let changed = previous != Some(commit.id());
+                            if changed {
+                                log::info!("Synced {} ({}) to {}", self.id, self.branch, commit.id());
+                            }
+                            Ok(changed)
                         }
                         Err(e) => {
                             drop(commit);
@@ -151,4 +160,59 @@ impl Repository {
         }
         prost::Message::decode(bytes.as_slice()).map_err(std::io::Error::other)
     }
+}
+
+pub fn auto_sync(app: xiao::AppHandle, manifests_dir: std::path::PathBuf) {
+    std::thread::spawn(move || {
+        // (repository id, failures in a row, rounds left to skip)
+        let mut backoff: Vec<(String, u32, u32)> = Vec::new();
+        loop {
+            let mut repositories: Vec<_> = super::DEFAULT_REPOSITORIES.iter().filter_map(|(url, branch)| Repository::new(&manifests_dir, url, branch).inspect_err(|e| log::error!("Invalid default repository {url}: {e}")).ok()).collect();
+            let strangers = app.state::<super::database_manager::DbInstances>().select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| sqlx::Row::get::<i64, _>(row, "stranger_repo_update_check") != 0);
+            if strangers {
+                for repository in Repository::discover(&manifests_dir) {
+                    if !repositories.iter().any(|known| known.id == repository.id) {
+                        repositories.push(repository);
+                    }
+                }
+            }
+
+            let mut changed = false;
+            for repository in &repositories {
+                let state = match backoff.iter().position(|(id, ..)| *id == repository.id) {
+                    Some(index) => &mut backoff[index],
+                    None => {
+                        backoff.push((repository.id.clone(), 0, 0));
+                        backoff.last_mut().unwrap()
+                    }
+                };
+                if state.1 > 3 {
+                    continue;
+                }
+                if state.2 > 0 {
+                    state.2 -= 1;
+                    continue;
+                }
+                match repository.sync() {
+                    Ok(moved) => {
+                        changed |= moved;
+                        state.1 = 0;
+                    }
+                    Err(e) => {
+                        state.1 += 1;
+                        if state.1 > 3 {
+                            log::error!("Failed to sync {} ({}), auto sync is off until the launcher restarts: {e}", repository.id, repository.branch);
+                            continue;
+                        }
+                        state.2 = 2u32.pow(state.1).min(6) - 1;
+                        log::error!("Failed to sync {} ({}), retrying in {} minutes: {e}", repository.id, repository.branch, (state.2 + 1) as u64 * super::REPOSITORY_SYNC_INTERVAL.as_secs() / 60);
+                    }
+                }
+            }
+            if changed {
+                app.emit("launcher://repository-sync", serde_json::json!({}));
+            }
+            std::thread::sleep(super::REPOSITORY_SYNC_INTERVAL);
+        }
+    });
 }
