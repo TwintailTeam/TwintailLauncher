@@ -20,3 +20,9 @@
     background-color: #101014;
     -webkit-font-smoothing: antialiased;
 }
+
+.frost-grid {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 64px 64px, 64px 64px;
+    mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.85) 70%, rgba(0, 0, 0, 1) 100%);
+}

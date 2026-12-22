@@ -27,12 +27,14 @@ pub fn run() {
 
             app.manage(utils::run_async_command(managers::database_manager::DbInstances::setup_database(data_dir)));
 
+            let handle = app.clone();
             std::thread::spawn(move || {
                 for (url, branch) in managers::DEFAULT_REPOSITORIES {
                     if let Err(e) = managers::repository_manager::Repository::new(&manifests_dir, url, branch).and_then(|repository| repository.sync()) {
                         log::error!("Failed to sync {url} ({branch}): {e}");
                     }
                 }
+                handle.emit("launcher://repository-sync", serde_json::json!({}));
             });
 
             utils::tray::init_tray(app);
@@ -44,7 +46,7 @@ pub fn run() {
     shell
         .logger(logger)
         .listeners(std::collections::HashMap::from([("app://ready", on_ready), ("window://close-requested", on_close)]))
-        .commands(xiao::commands![commands::settings::GetAppSettings, commands::settings::SetAppSettings, commands::app::AnswerPrompt, commands::app::GetLauncherState])
+        .commands(xiao::commands![commands::settings::GetAppSettings, commands::settings::SetAppSettings, commands::app::AnswerPrompt, commands::app::GetLauncherState, commands::app::GetGames])
         .on_exit(|app| {
             if let Some(db) = app.try_state::<managers::database_manager::DbInstances>() {
                 utils::run_async_command(async { db.0.lock().await.get("db").unwrap().close().await });

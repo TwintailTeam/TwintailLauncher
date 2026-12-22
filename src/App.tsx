@@ -22,7 +22,9 @@ import {
     WarningIcon,
     WineIcon
 } from "cissia";
+import Background from "./components/background";
 import AppSettings from "./pages/app_settings";
+import Homepage, { type GameRegion } from "./pages/homepage";
 
 type Page = "" | "home" | "downloads" | "runners" | "app_settings";
 
@@ -33,15 +35,17 @@ const DONATE_LINKS = [
 ];
 
 export default function App() {
-    const [page, setPage] = useState<Page>("");
-    const [hover, setHover] = useState("");
     const installed = false;
-    const background = "";
+    const [page, setPage] = useState<Page>(installed ? "" : "home");
+    const [hover, setHover] = useState("");
+    const [selected, setSelected] = useState<GameRegion>();
+    const background = page === "home" ? undefined : selected;
 
     const changePage = (next: Page) => {
         (document.activeElement as HTMLElement | null)?.blur();
         if (next) setDonateOpen(false);
-        setPage(next);
+        // Without a selected game there is no game screen to go back to
+        setPage(next || selected ? next : "home");
     };
 
     const togglePage = (next: Page) => changePage(page === next ? "" : next);
@@ -77,9 +81,14 @@ export default function App() {
     // === Application settings ===
 
     return (
-        <main className="relative w-full h-screen flex flex-row overflow-hidden select-none">
-            <div className="absolute inset-0 -z-10 pointer-events-none bg-zinc-950">
-                {background && <img src={background} alt="" className="w-full h-full object-cover" />}
+        <main className="group/main relative isolate w-full h-screen flex flex-row overflow-hidden select-none">
+            <Background live={background?.live_background} still={background?.background} theme={theme} pageOpen={page !== ""} />
+
+            <div className={`absolute inset-0 left-16 z-15 bg-black/50 pointer-events-none transition-opacity duration-300 ease-out ${page === "" ? "opacity-0" : "opacity-100"}`} aria-hidden />
+            <div className={`absolute inset-0 z-20 pointer-events-none transition-opacity duration-300 ease-out ${page === "" ? "opacity-0" : "opacity-100"}`} aria-hidden>
+                <div className="absolute inset-0 bg-linear-to-br from-white/8 via-white/3 to-white/6" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.25)_70%,rgba(0,0,0,0.4)_100%)]" />
+                <div className="absolute inset-0 frost-grid opacity-[0.06]" />
             </div>
 
             {launcherState.offline ? (
@@ -92,7 +101,7 @@ export default function App() {
                 </Banner>
             ) : null}
 
-            <nav className="relative z-30 h-full w-16 p-2 bg-black/50 flex flex-col items-center">
+            <nav className="relative z-40 h-full w-16 p-2 bg-black/50 flex flex-col items-center">
                 <div className="flex items-center justify-center h-16" {...hoverProps("home")}>
                     <SidebarItem icon={HomeIcon} tone={theme} label="Home" active={page === "home" || hover === "home"} onClick={() => togglePage("home")} />
                 </div>
@@ -130,6 +139,19 @@ export default function App() {
                 </div>
             </nav>
 
+            {selected && (
+                <div className={`absolute bottom-8 left-24 max-w-md transition-all duration-200 ${page === "" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`} aria-hidden={page !== ""}>
+                    <div className="flex items-center gap-3 bg-black/50 rounded-xl border border-white/10 p-4 shadow-lg">
+                        {selected.icon && <img src={selected.icon} alt="" className="w-12 h-12 rounded-lg border border-white/10 object-cover shrink-0" />}
+                        <div className="min-w-0">
+                            <h1 className="text-lg font-semibold text-white truncate">{selected.display_name}</h1>
+                            <p className="text-sm text-white/50 truncate">{selected.region}</p>
+                            {/* TODO: Installed games show their installed version and an update available badge */}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className={`absolute bottom-8 right-16 flex flex-row gap-4 transition-all duration-200 ${page === "" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`} aria-hidden={page !== ""}>
                 <div className="flex flex-col items-center gap-1">
                     <Button variant="hero" tone={theme} shimmer>
@@ -155,6 +177,10 @@ export default function App() {
                 { label: "Not now", variant: "secondary" },
                 { label: "Donate", variant: "primary", onClick: () => { changePage(""); setDonateOpen(true); setDonatePing(true); } },
             ]} />
+
+            <PageOverlay open={page === "home"} onClose={() => changePage("")}>
+                <Homepage theme={theme} onSelect={(region) => { setSelected(region); setPage(""); }} onBack={selected ? () => changePage("") : undefined} />
+            </PageOverlay>
 
             <PageOverlay open={page === "app_settings"} onClose={() => changePage("")}>
                 <AppSettings settings={settings} theme={theme} update={updateSetting} onBack={() => changePage("")} />

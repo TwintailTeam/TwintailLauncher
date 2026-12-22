@@ -1,5 +1,5 @@
-use sqlx::Row;
 use crate::managers::database_manager::DbInstances;
+use sqlx::Row;
 
 pub mod tray;
 
