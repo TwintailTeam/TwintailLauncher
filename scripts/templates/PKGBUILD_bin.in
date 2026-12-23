@@ -11,23 +11,11 @@ optdepends=@OPTDEPENDS@
 options=('!debug')
 provides=("twintaillauncher")
 conflicts=("twintaillauncher-git" "twintaillauncher")
-source_x86_64=("${_pkgname}-${pkgver}-amd64.deb::${url}/releases/download/ttl-v${pkgver}/twintaillauncher_${pkgver}_amd64.deb")
-source_aarch64=("${_pkgname}-${pkgver}-arm64.deb::${url}/releases/download/ttl-v${pkgver}/twintaillauncher_${pkgver}_arm64.deb")
+source_x86_64=("${_pkgname}-${pkgver}-x86_64.tar.gz::${url}/releases/download/ttl-v${pkgver}/twintaillauncher_${pkgver}_x86_64.tar.gz")
+source_aarch64=("${_pkgname}-${pkgver}-aarch64.tar.gz::${url}/releases/download/ttl-v${pkgver}/twintaillauncher_${pkgver}_aarch64.tar.gz")
 sha256sums_x86_64=('@X86_64_SUM@')
 sha256sums_aarch64=('@AARCH64_SUM@')
 
-build() {
-    bsdtar -x -f data.tar.gz
-}
-
 package() {
-    install -Dm755 usr/bin/twintaillauncher -t "$pkgdir/usr/bin"
-    install -Dm644 usr/share/icons/hicolor/32x32/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/$_pkgname.png"
-    install -Dm644 usr/share/icons/hicolor/128x128/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/$_pkgname.png"
-    install -Dm644 usr/share/icons/hicolor/256x256/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$_pkgname.png"
-    install -Dm644 usr/share/icons/hicolor/512x512/apps/twintaillauncher.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/$_pkgname.png"
-    install -Dm644 usr/share/applications/twintaillauncher.desktop -t "$pkgdir/usr/share/applications"
-    # Qt runtime xiao bundles next to the real binary, usr/bin/twintaillauncher is the launcher script for it
-    install -d "$pkgdir/usr/libexec"
-    cp -a usr/libexec/. "$pkgdir/usr/libexec/"
+    cp -a usr "$pkgdir/"
 }

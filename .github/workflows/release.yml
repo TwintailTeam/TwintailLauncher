@@ -63,12 +63,12 @@ jobs:
         with:
           ref: ${{ needs.draft.outputs.tag }}
       - uses: ./.github/actions/setup
-      - run: pnpm bundle:linux
+      - run: pnpm bundle
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux-${{ matrix.arch }}
           path: |
-            src-xiao/target/release/bundle/*.deb
+            src-xiao/target/release/bundle/*.tar.gz
           if-no-files-found: error
 
   windows:

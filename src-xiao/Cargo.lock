@@ -2585,7 +2585,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "xiao"
 version = "1.0.0"
-source = "git+https://github.com/TwintailTeam/xiao#b9df51396c2c2bf67ce7cd4b92bce03dd9527784"
+source = "git+https://github.com/TwintailTeam/xiao#f9e23a667a49af0ccc2c9e08e04cd3c90cc096af"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -2598,7 +2598,7 @@ dependencies = [
 [[package]]
 name = "xiao-build"
 version = "1.0.0"
-source = "git+https://github.com/TwintailTeam/xiao#b9df51396c2c2bf67ce7cd4b92bce03dd9527784"
+source = "git+https://github.com/TwintailTeam/xiao#f9e23a667a49af0ccc2c9e08e04cd3c90cc096af"
 dependencies = [
  "cxx-qt-build",
  "qt-build-utils",

@@ -7,7 +7,7 @@ set -euo pipefail
 #   type    — aur | flathub
 #
 # Generates PKGBUILDs for AUR packages:
-#   ttl-bin/PKGBUILD          — Binary package (pre-built .deb)
+#   ttl-bin/PKGBUILD          — Binary package (pre-built tarball)
 #   ttl-stable-src/PKGBUILD   — Source package (builds from source)
 #   ttl-git/PKGBUILD          — Git package (tracks the default branch)
 # ──────────────────────────────────────────────────────────────────────────────
@@ -40,18 +40,17 @@ case "$TYPE" in
         echo "VERSION is: $VERSION"
         echo "PKGVER is: $PKGV"
 
-        # Download debs and calculate checksums
         TMPDIR=$(mktemp -d)
         trap "rm -rf $TMPDIR" EXIT
 
-        x86_64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher_${PKGV}_amd64.deb"
-        aarch64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher_${PKGV}_arm64.deb"
+        x86_64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher_${PKGV}_x86_64.tar.gz"
+        aarch64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher_${PKGV}_aarch64.tar.gz"
 
         echo "Downloading and calculating checksums..."
-        curl -fsSL "$x86_64_url" -o "$TMPDIR/twintaillauncher-${PKGV}.deb"
-        curl -fsSL "$aarch64_url" -o "$TMPDIR/twintaillauncher-${PKGV}-arm64.deb"
-        x86_64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}.deb" | cut -d' ' -f1)
-        aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}-arm64.deb" | cut -d' ' -f1)
+        curl -fsSL "$x86_64_url" -o "$TMPDIR/twintaillauncher-${PKGV}-x86_64.tar.gz"
+        curl -fsSL "$aarch64_url" -o "$TMPDIR/twintaillauncher-${PKGV}-aarch64.tar.gz"
+        x86_64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}-x86_64.tar.gz" | cut -d' ' -f1)
+        aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}-aarch64.tar.gz" | cut -d' ' -f1)
 
         # Generate ttl-bin/PKGBUILD
         mkdir -p ttl-bin/

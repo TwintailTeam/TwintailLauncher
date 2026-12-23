@@ -11,8 +11,8 @@
         "dev:vite": "vite",
         "build": "tsc && vite build",
         "bundle": "node scripts/xiao.mjs bundle",
-        "bundle:linux": "node scripts/xiao.mjs bundle deb rpm appimage",
-        "bundle:windows": "node scripts/xiao.mjs bundle windows-portable --target x86_64-pc-windows-msvc --runner cargo-xwin"
+        "bundle:linux": "node scripts/xiao.mjs bundle --target x86_64-unknown-linux-gnu",
+        "bundle:windows": "node scripts/xiao.mjs bundle --target x86_64-pc-windows-msvc --runner cargo-xwin"
     },
     "dependencies": {
         "@xiao/api": "github:TwintailTeam/xiao",

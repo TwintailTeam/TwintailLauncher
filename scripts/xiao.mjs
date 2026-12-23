@@ -20,7 +20,7 @@ if (process.env.XIAO_BIN) process.exit(run(process.env.XIAO_BIN, args));
 const lock = readFileSync(join(root, "src-xiao", "Cargo.lock"), "utf8");
 const source = lock.match(/name = "xiao"\r?\nversion = "[^"]+"\r?\nsource = "git\+([^#"?]+)(?:\?[^#"]*)?#([0-9a-f]{40})"/);
 if (!source) {
-    console.error("[xiao] cannot find the xiao git source in src-xiao/Cargo.lock: run `cargo generate-lockfile` in src-xiao first");
+    console.error("[xiao] cannot find the xiao git source in src-xiao/Cargo.lock: run `cargo generate-lockfile` in src-xiao first, or set XIAO_BIN to a xiao-cli binary when xiao is a path dependency");
     process.exit(1);
 }
 const [, repo, rev] = source;
