@@ -1,7 +1,7 @@
-use crate::commands::settings::{GetAppSettings, SetAppSettings};
+use crate::commands::settings::SetAppSettings;
 use crate::managers::database_manager::{DbInstances, DbValue};
 use serde_json::Value;
-use sqlx::Column;
+use sqlx::{Column, Row};
 use xiao::{AppHandle, XiaoCommand};
 
 impl XiaoCommand for SetAppSettings {
@@ -31,7 +31,11 @@ impl XiaoCommand for SetAppSettings {
         if key == "tray_hide" {
             app.window().set_prevent_close(args["value"].as_bool() == Some(true));
         }
-        // Everything as stored now, theme included
-        GetAppSettings::execute(app, Value::Null)
+
+        let rows = db.select("application_settings", &[("id", 1.into())]);
+        let row = rows.first().ok_or("application settings row is missing")?;
+        let mut settings = row.columns().iter().filter(|column| column.name() != "id").map(|column| (column.name().to_owned(), row.try_get::<i64, _>(column.ordinal()).map(Into::into).unwrap_or_else(|_| row.get::<String, _>(column.ordinal()).into()))).collect::<serde_json::Map<_, _>>();
+        settings.insert("theme".into(), crate::utils::app_theme_to_color(row.get("app_theme")).into());
+        Ok(settings.into())
     }
 }

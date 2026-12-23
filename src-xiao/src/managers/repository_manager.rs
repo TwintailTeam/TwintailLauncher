@@ -139,7 +139,7 @@ impl Repository {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("Invalid manifest id: {id}")));
         }
         let mut bytes = Vec::new();
-        zstd::stream::read::Decoder::new(std::fs::File::open(self.path.join(format!("{id}.ttm")))?)?.take(super::MAX_MANIFEST_SIZE + 1).read_to_end(&mut bytes)?;
+        ttarchive::codecs::zstd::Reader::new(std::io::BufReader::new(std::fs::File::open(self.path.join(format!("{id}.ttm")))?), 0).limit_window(128 * 1024 * 1024).take(super::MAX_MANIFEST_SIZE + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > super::MAX_MANIFEST_SIZE {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{id}.ttm is larger than {} bytes!", super::MAX_MANIFEST_SIZE)));
         }

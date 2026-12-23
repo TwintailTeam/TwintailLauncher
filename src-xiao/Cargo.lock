@@ -2271,9 +2271,9 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "ttarchive",
  "xiao",
  "xiao-build",
- "zstd",
 ]
 
 [[package]]

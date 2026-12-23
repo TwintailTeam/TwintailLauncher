@@ -36,6 +36,7 @@ export default function RunnersPage({ open, theme, onBack }: { open: boolean; th
                     <Tabs tabs={tabs} activeTab={runner.id} onTabChange={(id: string) => {
                         setTabAnim(tabs.findIndex((tab) => tab.id === id) > tabs.findIndex((tab) => tab.id === runner.id) ? "animate-slideUp" : "animate-slideDown");
                         setActiveId(id);
+                        setView(runners.find((candidate) => candidate.id === id)?.installed.length ? "installed" : "downloadable");
                     }} />
                     <div key={runner.id} className={`flex-1 overflow-y-auto p-8 scrollbar-thin scrollbar-thumb-white/20 hover:scrollbar-thumb-white/30 scrollbar-track-transparent ${tabAnim}`}>
                         {runner.maintainer_info && (
