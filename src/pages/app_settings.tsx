@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { config, dialog, opener } from "@xiao/api";
+import { config, dialog, invoke } from "@xiao/api";
 import { Button, DiscordIcon, FolderIcon, GitHubIcon, HeartIcon, InfoIcon, Input, isLinux, PageHeader, PathInput, Section, Select, SettingsIcon, type Tab, Tabs, Toggle, type Tone } from "cissia";
 
 const TABS: Tab[] = [
@@ -93,11 +93,11 @@ export default function AppSettings({ settings, theme, update, onBack }: { setti
                                 Version: <span className="text-purple-400 font-bold">{version}</span> | Branch: <span className="text-orange-400 font-bold">{__GIT_BRANCH__}</span> | Commit: <span className="text-cyan-400 font-bold">{__COMMIT_HASH__}</span>
                             </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg w-full">
-                                <Button variant="surface" className="flex items-center justify-center gap-2" onClick={() => opener.openUrl("https://github.com/TwintailTeam/TwintailLauncher")}>
+                                <Button variant="surface" className="flex items-center justify-center gap-2" onClick={() => invoke("opener", { type: "url", target: "https://github.com/TwintailTeam/TwintailLauncher" })}>
                                     <GitHubIcon className="w-5 h-5" />
                                     GitHub
                                 </Button>
-                                <Button variant="surface" className="flex items-center justify-center gap-2" onClick={() => opener.openUrl("https://discord.gg/nDMJDwuj7s")}>
+                                <Button variant="surface" className="flex items-center justify-center gap-2" onClick={() => invoke("opener", { type: "url", target: "https://discord.gg/nDMJDwuj7s" })}>
                                     <DiscordIcon className="w-5 h-5" />
                                     Discord
                                 </Button>

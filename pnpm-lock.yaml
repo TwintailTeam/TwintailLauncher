@@ -190,7 +190,7 @@ importers:
         version: https://codeload.github.com/TwintailTeam/xiao/tar.gz/b9df51396c2c2bf67ce7cd4b92bce03dd9527784
       cissia:
         specifier: github:TwintailTeam/cissia
-        version: https://codeload.github.com/TwintailTeam/cissia/tar.gz/51be601cd65e6bc2ae8c75195f14fdf18a74ab87(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/TwintailTeam/cissia/tar.gz/0c58c42ae9cd01613356b5942870f99900ee4111(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -613,8 +613,8 @@ packages:
     resolution: {gitHosted: true, integrity: sha512-4/WrvW/PCk9fHsDFFPiFUjEAzyHsx/yrYl43kvVeJKXsLZ31syzkXcY0cB7y4tLVsY3/U+xsjI9nO2WNGUWoKg==, tarball: https://codeload.github.com/TwintailTeam/xiao/tar.gz/b9df51396c2c2bf67ce7cd4b92bce03dd9527784}
     version: 1.0.0
 
-  cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/51be601cd65e6bc2ae8c75195f14fdf18a74ab87:
-    resolution: {gitHosted: true, integrity: sha512-IX4s1HpJnSwKD0P3fQ+wSZk9TV8iP6oX8MIONlvjxsIy8Zi8sg/juL8O5t94VK9k+FCTcHwsEyyyw5C3+Vofog==, tarball: https://codeload.github.com/TwintailTeam/cissia/tar.gz/51be601cd65e6bc2ae8c75195f14fdf18a74ab87}
+  cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/0c58c42ae9cd01613356b5942870f99900ee4111:
+    resolution: {gitHosted: true, integrity: sha512-4ADISDR03xBDGzqt8DFcb9RAxAnYjWPR+ze7gAxsjBFiJTqN/8lO9PD08t8NDXXxDLfWYrN1sCznBWH3SpH6CA==, tarball: https://codeload.github.com/TwintailTeam/cissia/tar.gz/0c58c42ae9cd01613356b5942870f99900ee4111}
     version: 1.0.0
     peerDependencies:
       react: '>=18.3.0'
@@ -1100,7 +1100,7 @@ snapshots:
 
   '@xiao/api@https://codeload.github.com/TwintailTeam/xiao/tar.gz/b9df51396c2c2bf67ce7cd4b92bce03dd9527784': {}
 
-  cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/51be601cd65e6bc2ae8c75195f14fdf18a74ab87(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  cissia@https://codeload.github.com/TwintailTeam/cissia/tar.gz/0c58c42ae9cd01613356b5942870f99900ee4111(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       framer-motion: 13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -30,10 +30,16 @@ impl DbInstances {
 
         // Init default paths
         if let Some(row) = sqlx::query("SELECT * FROM application_settings WHERE id = 1").fetch_optional(&pool).await.unwrap() {
-            for path in columns.iter().map(|column| std::path::PathBuf::from(sqlx::Row::get::<String, _>(&row, column.as_str()))).filter(|path| path.starts_with(&data_path) && !path.exists()) {
-                if let Err(e) = std::fs::create_dir_all(&path) {
-                    log::warn!("Failed to create {}: {e}", path.display());
+            let missing: Vec<String> = columns.iter().map(|column| std::path::PathBuf::from(sqlx::Row::get::<String, _>(&row, column.as_str()))).filter(|path| path.starts_with(&data_path) && !path.exists()).map(|path| format!("{}/", path.strip_prefix(&data_path).unwrap_or(&path).components().map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"))).collect();
+            match fischl::utils::files::FileManager::new(&data_path, &missing, false, true, true) {
+                Ok(files) => {
+                    for dir in &missing {
+                        if let Err(e) = files.create_dir(dir).await {
+                            log::warn!("Failed to create {dir} in {}: {e}", data_path.display());
+                        }
+                    }
                 }
+                Err(e) => log::warn!("Failed to open {}: {e}", data_path.display()),
             }
         }
         drop(tmp);

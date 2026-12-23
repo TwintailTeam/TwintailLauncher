@@ -61,3 +61,15 @@ fn december_start(now: i64) -> Option<i64> {
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     (275..306).contains(&doy).then(|| (days - (doy - 275)) * 86400)
 }
+
+pub fn https_url(url: &str) -> String {
+    if let Some(rest) = url.strip_prefix("ssh://") {
+        let rest = rest.split_once('@').map_or(rest, |(_, rest)| rest);
+        let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+        return format!("https://{}/{path}", host.split(':').next().unwrap_or(host));
+    }
+    match url.split_once(':') {
+        Some((host, path)) if !url.contains("://") => format!("https://{}/{}", host.rsplit('@').next().unwrap_or(host), path.trim_start_matches('/')),
+        _ => url.to_owned(),
+    }
+}
