@@ -94,9 +94,14 @@ impl Repository {
                     return Err(e);
                 }
             };
-            let previous = repo.refname_to_id(&local_branch).ok();
-            let synced = repo.cleanup_state().and_then(|_| repo.reference(&local_branch, commit.id(), true, "")).and_then(|_| repo.set_head(&local_branch)).and_then(|_| repo.reset(commit.as_object(), git2::ResetType::Hard, None)).and_then(|_| repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force().remove_untracked(true).remove_ignored(true))));
 
+            let previous = repo.refname_to_id(&local_branch).ok();
+            let index = commit.tree().and_then(|tree| tree.get_path(std::path::Path::new("repository.json"))).and_then(|entry| entry.to_object(&repo)).and_then(|object| object.peel_to_blob()).map_err(|e| e.to_string()).and_then(|blob| serde_json::from_slice::<RepositoryIndex>(blob.content()).map_err(|e| e.to_string())).and_then(|index| if index.version == super::REPOSITORY_VERSION { Ok(()) } else { Err(format!("repository.json version {} is not supported, only version {} manifests are accepted!", index.version, super::REPOSITORY_VERSION)) });
+            if let (Err(e), Some(previous)) = (index, previous.filter(|previous| *previous != commit.id())) {
+                return Err(git2::Error::from_str(&format!("{} ({}) {} is not a valid repository, keeping {previous}: {e}", self.id, self.branch, commit.id())));
+            }
+
+            let synced = repo.cleanup_state().and_then(|_| repo.reference(&local_branch, commit.id(), true, "")).and_then(|_| repo.set_head(&local_branch)).and_then(|_| repo.reset(commit.as_object(), git2::ResetType::Hard, None)).and_then(|_| repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force().remove_untracked(true).remove_ignored(true))));
             match synced {
                 Ok(()) => {
                     return match self.index() {
