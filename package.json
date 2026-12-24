@@ -8,8 +8,8 @@
     "scripts": {
         "xiao": "node scripts/xiao.mjs",
         "dev": "node scripts/xiao.mjs dev",
-        "dev:vite": "vite",
-        "build": "tsc && vite build",
+        "dev:rsbuild": "rsbuild dev",
+        "build": "tsc && rsbuild build",
         "bundle": "node scripts/xiao.mjs bundle",
         "bundle:linux": "node scripts/xiao.mjs bundle --target x86_64-unknown-linux-gnu",
         "bundle:windows": "node scripts/xiao.mjs bundle --target x86_64-pc-windows-msvc --runner cargo-xwin"
@@ -21,15 +21,12 @@
         "react-dom": "^19.3.1"
     },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.3.5",
+        "@rsbuild/core": "^2.3.10",
+        "@rsbuild/plugin-react": "^2.1.1",
+        "@tailwindcss/postcss": "^4.3.5",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
-        "@vitejs/plugin-react": "^6.3.1",
         "tailwindcss": "^4.3.5",
-        "typescript": "^7.1.2",
-        "vite": "^8.4.4"
-    },
-    "allowScripts": {
-        "esbuild": true
+        "typescript": "^7.1.2"
     }
 }

@@ -5,7 +5,7 @@
     "identifier": "twintaillauncher-reborn",
     "build": {
         "appDir": "src-xiao",
-        "beforeDevCommand": "pnpm dev:vite",
+        "beforeDevCommand": "pnpm dev:rsbuild",
         "devUrl": "http://localhost:1420",
         "beforeBuildCommand": "pnpm build",
         "beforeBundleCommand": "",
