@@ -13,7 +13,8 @@ impl XiaoCommand for Uninstall {
         let path = std::path::PathBuf::from(args["path"].as_str().ok_or("Path must be a string!")?);
         match args["type"].as_str() {
             Some("runner") => {
-                let settings = app.state::<DbInstances>().select("application_settings", &[("id", 1.into())]);
+                let db = app.state::<DbInstances>();
+                let settings = db.select("application_settings", &[("id", 1.into())]);
                 let roots: Vec<std::path::PathBuf> = settings.first().map(|row| std::path::PathBuf::from(sqlx::Row::get::<String, _>(row, "default_compat_runner_path"))).into_iter().chain([".steam/root/compatibilitytools.d", ".local/share/Steam/compatibilitytools.d"].into_iter().filter_map(|steam| app.path().home_dir().map(|home| home.join(steam)))).filter_map(|root| root.canonicalize().ok()).collect();
                 let (Some(parent), Some(name)) = (path.parent(), path.file_name().and_then(|name| name.to_str())) else { return Err(format!("{} is not a runner folder!", path.display())) };
                 let parent = parent.canonicalize().map_err(|e| format!("{}: {e}", parent.display()))?;

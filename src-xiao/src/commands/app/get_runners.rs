@@ -12,7 +12,8 @@ impl XiaoCommand for GetRunners {
     fn name() -> &'static str { "get_runners" }
 
     fn execute(app: &AppHandle, _args: Self::Args) -> Result<Self::Output, String> {
-        let settings = app.state::<DbInstances>().select("application_settings", &[("id", 1.into())]);
+        let db = app.state::<DbInstances>();
+        let settings = db.select("application_settings", &[("id", 1.into())]);
         let runners_dir = std::path::PathBuf::from(settings.first().map(|row| sqlx::Row::get::<String, _>(row, "default_compat_runner_path")).ok_or("No application settings!")?);
         let mut dirs = vec![runners_dir];
         for steam in [".steam/root/compatibilitytools.d", ".local/share/Steam/compatibilitytools.d"] {

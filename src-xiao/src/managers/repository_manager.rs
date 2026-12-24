@@ -1,3 +1,4 @@
+use crate::managers::database_manager::DbInstances;
 use git2::Binding;
 use std::io::Read;
 
@@ -150,10 +151,11 @@ impl Repository {
 pub fn auto_sync(app: xiao::AppHandle, manifests_dir: std::path::PathBuf) {
     std::thread::spawn(move || {
         // (repository id, failures in a row, rounds left to skip)
+        let db = app.state::<DbInstances>();
         let mut backoff: Vec<(String, u32, u32)> = Vec::new();
         loop {
             let mut repositories: Vec<_> = super::DEFAULT_REPOSITORIES.iter().filter_map(|(url, branch)| Repository::new(&manifests_dir, url, branch).inspect_err(|e| log::error!("Invalid default repository {url}: {e}")).ok()).collect();
-            let strangers = app.state::<super::database_manager::DbInstances>().select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| sqlx::Row::get::<i64, _>(row, "stranger_repo_update_check") != 0);
+            let strangers = db.select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| sqlx::Row::get::<i64, _>(row, "stranger_repo_update_check") != 0);
             if strangers {
                 for repository in Repository::discover(&manifests_dir) {
                     if !repositories.iter().any(|known| known.id == repository.id) {
