@@ -8,7 +8,6 @@ edition = "2024"
 
 [lib]
 name = "twintaillauncher_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 xiao-build = { git = "https://github.com/TwintailTeam/xiao" }
@@ -29,6 +28,9 @@ prost = "0.14.6"
 opt-level = 1
 incremental = true
 overflow-checks = false
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 panic = "abort"
