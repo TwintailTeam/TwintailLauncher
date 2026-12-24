@@ -56,6 +56,7 @@ export default function AppSettings({ settings, theme, update, onBack }: { setti
                                     { value: "10", label: "Mint" },
                                     { value: "11", label: "White" },
                                 ]} />
+                                <Toggle tone={theme} label="Disable live backgrounds" description="Show static backgrounds instead of animated ones." checked={!!settings.disable_live_backgrounds} onChange={(val) => update("disable_live_backgrounds", val)} />
                             </Section>
                             <Section title="Downloads">
                                 <Toggle tone={theme} label="Update third party repositories" description="Check third party repositories for updates." checked={!!settings.stranger_repo_update_check} onChange={(val) => update("stranger_repo_update_check", val)} />

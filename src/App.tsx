@@ -99,7 +99,7 @@ export default function App() {
 
     return (
         <main className="group/main relative isolate w-full h-screen flex flex-row overflow-hidden select-none">
-            <Background live={background?.live_background} still={background?.background} tone={theme} pageOpen={page !== ""} />
+            <Background live={settings.disable_live_backgrounds === 0 ? background?.live_background : undefined} still={background?.background} tone={theme} pageOpen={page !== ""} />
             <PageBackdrop open={page !== ""} />
 
             {launcherState.offline ? (
