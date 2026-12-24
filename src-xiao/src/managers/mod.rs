@@ -2,6 +2,7 @@ use sqlx::SqlSafeStr;
 use sqlx::migrate::{Migration, MigrationType};
 
 pub mod database_manager;
+pub mod network_manager;
 pub mod repository_manager;
 
 pub(crate) fn db_migrations() -> Vec<Migration> {
@@ -13,6 +14,9 @@ pub(crate) fn db_migrations() -> Vec<Migration> {
 const MAX_MANIFEST_SIZE: u64 = 1024 * 1024 * 1024; // 1 GiB
 const REPOSITORY_VERSION: i64 = 2;
 pub(crate) const REPOSITORY_SYNC_INTERVAL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+const NETWORK_CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(15);
+const NETWORK_SLOW_LATENCY: std::time::Duration = std::time::Duration::from_secs(5);
+const NETWORK_ENDPOINTS: &[&str] = &["https://store.steampowered.com", "https://one.one.one.one", "https://twintaillauncher.app"];
 
 pub(crate) const DEFAULT_REPOSITORIES: &[(&str, &str)] = &[
     ("https://github.com/TwintailTeam/default-games", "main"),

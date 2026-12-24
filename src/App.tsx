@@ -51,7 +51,11 @@ export default function App() {
     // === App important states ===
     const [launcherState, setLauncherState] = useState<Record<string, any>>({});
     const [prompt, setPrompt] = useState("");
-    useEffect(() => { invoke<Record<string, any>>("get_launcher_state").then(setLauncherState); }, []);
+    useEffect(() => {
+        const unlisten = listen<Record<string, any>>("launcher://state", setLauncherState);
+        invoke<Record<string, any>>("get_launcher_state").then(setLauncherState);
+        return () => { unlisten.then((stop) => stop()); };
+    }, []);
     useEffect(() => {
         const unlisten = listen<{ kind: string }>("launcher://prompt", ({ kind }) => setPrompt(kind));
         return () => { unlisten.then((stop) => stop()); };
@@ -102,9 +106,9 @@ export default function App() {
             <Background live={settings.disable_live_backgrounds === 0 ? background?.live_background : undefined} still={background?.background} tone={theme} pageOpen={page !== ""} />
             <PageBackdrop open={page !== ""} />
 
-            {launcherState.offline ? (
+            {launcherState.offline || launcherState.slow ? (
                 <Banner tone="warning" icon={<WarningIcon className="w-4 h-4 text-amber-900" />}>
-                    Offline mode, downloads unavailable
+                    {launcherState.offline ? "Offline mode" : "Limited mode"}, downloads unavailable
                 </Banner>
             ) : launcherState.update_available ? (
                 <Banner variant="solid" tone={theme} icon={<UploadIcon className="w-4 h-4 text-white shrink-0" />}>

@@ -1,4 +1,5 @@
 use crate::managers::database_manager::DbInstances;
+use crate::managers::network_manager::LauncherState;
 use git2::Binding;
 use std::io::Read;
 
@@ -154,11 +155,18 @@ impl Repository {
 }
 
 pub fn auto_sync(app: xiao::AppHandle, manifests_dir: std::path::PathBuf) {
-    std::thread::spawn(move || {
+    let launcher = app.state::<LauncherState>();
+    let sync = std::thread::spawn(move || {
         // (repository id, failures in a row, rounds left to skip)
         let db = app.state::<DbInstances>();
         let mut backoff: Vec<(String, u32, u32)> = Vec::new();
+        std::thread::park();
         loop {
+            if launcher.offline.load(std::sync::atomic::Ordering::Relaxed) {
+                backoff.clear();
+                std::thread::park();
+                continue;
+            }
             let mut repositories: Vec<_> = super::DEFAULT_REPOSITORIES.iter().filter_map(|(url, branch)| Repository::new(&manifests_dir, url, branch).inspect_err(|e| log::error!("Invalid default repository {url}: {e}")).ok()).collect();
             let strangers = db.select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| sqlx::Row::get::<i64, _>(row, "stranger_repo_update_check") != 0);
             if strangers {
@@ -204,9 +212,10 @@ pub fn auto_sync(app: xiao::AppHandle, manifests_dir: std::path::PathBuf) {
             if changed {
                 app.emit("launcher://repository-sync", serde_json::json!({}));
             }
-            std::thread::sleep(super::REPOSITORY_SYNC_INTERVAL);
+            std::thread::park_timeout(super::REPOSITORY_SYNC_INTERVAL);
         }
     });
+    let _ = launcher.repository_sync.set(sync.thread().clone());
 }
 
 fn https_remote<'repo>(repo: &'repo git2::Repository, url: &str) -> Result<git2::Remote<'repo>, git2::Error> {

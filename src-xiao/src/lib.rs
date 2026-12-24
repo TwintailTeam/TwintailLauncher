@@ -25,7 +25,9 @@ pub fn run() {
 
             let manifests_dir = data_dir.join("manifests");
             app.manage(utils::run_async_command(managers::database_manager::DbInstances::setup_database(data_dir)));
+            app.manage(managers::network_manager::LauncherState::default());
             managers::repository_manager::auto_sync(app.clone(), manifests_dir);
+            managers::network_manager::monitor(app.clone());
             utils::tray::init_tray(app);
         });
     });
