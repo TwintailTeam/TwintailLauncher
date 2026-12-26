@@ -32,6 +32,8 @@ pub fn init_tray(app: &xiao::AppHandle) {
     if super::december_start(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |duration| duration.as_secs() as i64)).is_some() {
         app.tray().set_icon("qrc:/xiao/dist/jolly.png");
         app.window().set_icon("qrc:/xiao/dist/jolly.png");
+        app.tray().set_tooltip("Jollytail Launcher");
+        app.window().set_title("Jollytail Launcher");
     }
 
     let db = app.state::<DbInstances>();
