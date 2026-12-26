@@ -1,7 +1,6 @@
 use crate::managers::database_manager::DbInstances;
 use crate::managers::network_manager::LauncherState;
 use git2::Binding;
-use std::io::Read;
 
 #[derive(Debug, Clone)]
 pub struct Repository {
@@ -145,11 +144,7 @@ impl Repository {
         if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("Invalid manifest id: {id}")));
         }
-        let mut bytes = Vec::new();
-        ttarchive::codecs::zstd::Reader::new(std::io::BufReader::new(std::fs::File::open(self.path.join(format!("{id}.ttm")))?), 0).limit_window(128 * 1024 * 1024).take(super::MAX_MANIFEST_SIZE + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 > super::MAX_MANIFEST_SIZE {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{id}.ttm is larger than {} bytes!", super::MAX_MANIFEST_SIZE)));
-        }
+        let bytes = crate::utils::run_async_command(fischl::utils::read_zstd(self.path.join(format!("{id}.ttm")), super::MAX_MANIFEST_SIZE)).map_err(std::io::Error::other)?;
         prost::Message::decode(bytes.as_slice()).map_err(std::io::Error::other)
     }
 }

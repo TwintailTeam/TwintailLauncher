@@ -54,7 +54,7 @@ pub fn check_donation_reminder(app: &xiao::AppHandle) {
     }
 }
 
-fn december_start(now: i64) -> Option<i64> {
+pub fn december_start(now: i64) -> Option<i64> {
     let days = now.div_euclid(86400);
     let doe = (days + 719468).rem_euclid(146097);
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;

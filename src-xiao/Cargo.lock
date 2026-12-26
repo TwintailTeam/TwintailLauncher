@@ -542,7 +542,7 @@ checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 [[package]]
 name = "fischl"
 version = "2.0.0"
-source = "git+https://github.com/TwintailTeam/fischl-rs?branch=2.0.0#c7807e7f2f41d293135725ab8e888b61521d0e7e"
+source = "git+https://github.com/TwintailTeam/fischl-rs?branch=2.0.0#3e30935048fc584b19dafc972f85dfb721b00e68"
 dependencies = [
  "hdiffpatch-rs",
  "prost",
@@ -2257,7 +2257,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 [[package]]
 name = "ttarchive"
 version = "1.0.0"
-source = "git+https://github.com/TwintailTeam/ttarchive.git?branch=main#17f8ecba6db5ffdf9304bdf1e755570ebcefeb2a"
+source = "git+https://github.com/TwintailTeam/ttarchive.git?branch=main#285d52800cb6c57a676cd6647bc3a246f890e343"
 
 [[package]]
 name = "twintaillauncher"
@@ -2271,7 +2271,6 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
- "ttarchive",
  "xiao",
  "xiao-build",
 ]
@@ -2585,7 +2584,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "xiao"
 version = "1.0.0"
-source = "git+https://github.com/TwintailTeam/xiao#f9e23a667a49af0ccc2c9e08e04cd3c90cc096af"
+source = "git+https://github.com/TwintailTeam/xiao#9b8fb1b25e52320b7636ba1e787c0722b92e970d"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -2598,7 +2597,7 @@ dependencies = [
 [[package]]
 name = "xiao-build"
 version = "1.0.0"
-source = "git+https://github.com/TwintailTeam/xiao#f9e23a667a49af0ccc2c9e08e04cd3c90cc096af"
+source = "git+https://github.com/TwintailTeam/xiao#9b8fb1b25e52320b7636ba1e787c0722b92e970d"
 dependencies = [
  "cxx-qt-build",
  "qt-build-utils",

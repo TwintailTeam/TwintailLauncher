@@ -14,7 +14,7 @@ pub fn run() {
     let on_ready: xiao::EventHandler = Box::new(|app, _payload| {
         static READY: std::sync::Once = std::sync::Once::new();
         READY.call_once(|| {
-            // Why in the absolute fuck is fedora atomic garbage distros doing /home -> var/home symlink???
+            // UGLY ASS HACK: fedora atomic garbage distros doing /home -> var/home symlink
             #[cfg(target_os = "linux")]
             let data_dir = {
                 let d = app.path().app_data_dir().unwrap();

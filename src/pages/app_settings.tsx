@@ -88,7 +88,7 @@ export default function AppSettings({ settings, theme, update, onBack }: { setti
                     {tab === "about" && (
                         <div className="relative flex flex-col items-center justify-center h-full text-center p-8 overflow-hidden">
                             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-pink-500/10 rounded-full blur-3xl pointer-events-none" />
-                            <img src="/launcher-icon.png" className="w-32 h-32 mb-6 rounded-3xl animate-bounce-slow hover:scale-105 transition-transform duration-500" alt="Twintail Launcher" />
+                            <img src={new Date().getUTCMonth() === 11 ? "/jolly.png" : "/launcher-icon.png"} className="w-32 h-32 mb-6 rounded-3xl animate-bounce-slow hover:scale-105 transition-transform duration-500" alt="Twintail Launcher" />
                             <h1 className="text-4xl font-black mb-2"><span className="bg-linear-to-r from-pink-300 via-purple-400 to-violet-500 bg-clip-text text-transparent">Twintail</span> <span className="text-white">Launcher</span></h1>
                             <p className="mb-8 text-zinc-300">
                                 Version: <span className="text-purple-400 font-bold">{version}</span> | Branch: <span className="text-orange-400 font-bold">{__GIT_BRANCH__}</span> | Commit: <span className="text-cyan-400 font-bold">{__COMMIT_HASH__}</span>

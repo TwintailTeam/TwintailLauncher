@@ -28,6 +28,12 @@ pub fn init_tray(app: &xiao::AppHandle) {
         }
     });
 
+    // get jolly with it (https://klipy.com/gifs/cat-the-voices-2)
+    if super::december_start(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |duration| duration.as_secs() as i64)).is_some() {
+        app.tray().set_icon("qrc:/xiao/dist/jolly.png");
+        app.window().set_icon("qrc:/xiao/dist/jolly.png");
+    }
+
     let db = app.state::<DbInstances>();
     let settings = db.select("application_settings", &[("id", 1.into())]);
     // -1 prompt on close, 0 exit, 1 hide to tray
