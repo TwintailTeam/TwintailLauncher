@@ -187,6 +187,8 @@ pub struct GameScenarioConfig {
     pub launch_arguments: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
     pub default: bool,
+    #[prost(string, tag = "6")]
+    pub marker_path: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GameGraphicsApiConfig {
@@ -257,6 +259,10 @@ pub struct GamePathsInfo {
     pub engine_crash_dumps_path: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "5")]
     pub variants: ::prost::alloc::vec::Vec<GamePathsVariant>,
+    #[prost(string, tag = "6")]
+    pub audio_lang_record_path: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub scenario_record_path: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, Clone, PartialEq, ::prost::Message)]
 pub struct GamePathsVariant {

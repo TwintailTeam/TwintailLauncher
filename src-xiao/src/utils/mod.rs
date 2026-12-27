@@ -74,7 +74,7 @@ pub fn https_url(url: &str) -> String {
     }
 }
 
-pub fn audio_lang_code(name: &str) -> Option<&'static str> {
+fn audio_lang_code(name: &str) -> Option<&'static str> {
     match name.trim() {
         "Chinese" | "Chinese(PRC)" | "Cn" => Some("zh-cn"),
         "English(US)" | "English" | "En" => Some("en-us"),
@@ -84,7 +84,7 @@ pub fn audio_lang_code(name: &str) -> Option<&'static str> {
     }
 }
 
-pub fn audio_lang_name(code: &str, short: bool) -> Option<&'static str> {
+fn audio_lang_name(code: &str, short: bool) -> Option<&'static str> {
     match (code, short) {
         ("zh-cn", false) => Some("Chinese"),
         ("en-us", false) => Some("English(US)"),
@@ -98,7 +98,7 @@ pub fn audio_lang_name(code: &str, short: bool) -> Option<&'static str> {
     }
 }
 
-pub fn scenario_id(record: &str) -> Option<&'static str> {
+fn scenario_id(record: &str) -> Option<&'static str> {
     match serde_json::from_str::<serde_json::Value>(record).ok()?["packageType"].as_str()? {
         "FULL" => Some("CATEGORY_SCENARIO_FULL"),
         "BASE" => Some("CATEGORY_SCENARIO_BASE"),
@@ -106,10 +106,53 @@ pub fn scenario_id(record: &str) -> Option<&'static str> {
     }
 }
 
-pub fn scenario_record(id: &str) -> Option<&'static str> {
+fn scenario_record(id: &str) -> Option<&'static str> {
     match id {
         "CATEGORY_SCENARIO_FULL" => Some(r#"{"packageType":"FULL"}"#),
         "CATEGORY_SCENARIO_BASE" => Some(r#"{"packageType":"BASE"}"#),
         _ => None,
     }
+}
+
+pub fn installed_audio_langs(manifest: &crate::proto::GameManifest, install_path: &std::path::Path) -> Vec<&'static str> {
+    let mut langs = Vec::new();
+    let Some(paths) = manifest.paths.as_ref().filter(|paths| manifest.feature_flags.and_then(|flags| flags.audio_package_picker).unwrap_or(false) && !paths.audio_lang_record_path.is_empty()) else { return langs };
+    for code in std::fs::read_to_string(install_path.join(&paths.audio_lang_record_path)).unwrap_or_default().lines().filter_map(audio_lang_code) {
+        if !langs.contains(&code) {
+            langs.push(code);
+        }
+    }
+    langs
+}
+
+pub fn installed_scenarios(manifest: &crate::proto::GameManifest, install_path: &std::path::Path) -> Vec<String> {
+    if !manifest.feature_flags.and_then(|flags| flags.scenario_config).unwrap_or(false) {
+        return Vec::new();
+    }
+    match manifest.paths.as_ref().map(|paths| paths.scenario_record_path.as_str()).filter(|path| !path.is_empty()) {
+        Some(path) => match std::fs::read_to_string(install_path.join(path)).ok().as_deref().and_then(scenario_id) {
+            Some(id) => vec![id.to_owned()],
+            None => manifest.scenario_config.iter().filter(|scenario| scenario.default).map(|scenario| scenario.id.clone()).collect(),
+        },
+        None => manifest.scenario_config.iter().filter(|scenario| !scenario.marker_path.is_empty() && install_path.join(&scenario.marker_path).is_dir()).map(|scenario| scenario.id.clone()).collect(),
+    }
+}
+
+pub fn write_audio_langs(manifest: &crate::proto::GameManifest, install_path: &std::path::Path, codes: &[&str]) -> Result<(), String> {
+    let Some(paths) = manifest.paths.as_ref().filter(|paths| manifest.feature_flags.and_then(|flags| flags.audio_package_picker).unwrap_or(false) && !paths.audio_lang_record_path.is_empty()) else { return Ok(()) };
+    let mut lines: Vec<String> = std::fs::read_to_string(install_path.join(&paths.audio_lang_record_path)).unwrap_or_default().lines().map(|line| line.trim().to_owned()).filter(|line| !line.is_empty()).collect();
+    for name in codes.iter().filter_map(|code| audio_lang_name(code, false)) {
+        if !lines.iter().any(|line| audio_lang_code(line) == audio_lang_code(name)) {
+            lines.push(name.to_owned());
+        }
+    }
+    let files = fischl::utils::files::FileManager::new(install_path, &[&paths.audio_lang_record_path], false, true, false).map_err(|e| e.to_string())?;
+    run_async_command(files.write(&paths.audio_lang_record_path, lines.iter().map(|line| format!("{line}\r\n")).collect::<String>())).map(|_| ()).map_err(|e| e.to_string())
+}
+
+pub fn write_scenario(manifest: &crate::proto::GameManifest, install_path: &std::path::Path, id: &str) -> Result<(), String> {
+    let Some(paths) = manifest.paths.as_ref().filter(|paths| manifest.feature_flags.and_then(|flags| flags.scenario_config).unwrap_or(false) && !paths.scenario_record_path.is_empty()) else { return Ok(()) };
+    let record = scenario_record(id).ok_or_else(|| format!("unknown scenario {id}"))?;
+    let files = fischl::utils::files::FileManager::new(install_path, &[&paths.scenario_record_path], false, true, false).map_err(|e| e.to_string())?;
+    run_async_command(files.write(&paths.scenario_record_path, record)).map(|_| ()).map_err(|e| e.to_string())
 }

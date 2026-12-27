@@ -180,6 +180,7 @@ message GameScenarioConfig {
   string id = 3;
   string launch_arguments = 4;
   bool default = 5;
+  string marker_path = 6;
 }
 
 message GameGraphicsApiConfig {
@@ -224,6 +225,8 @@ message GamePathsInfo {
   string engine_log_path = 3;
   string engine_crash_dumps_path = 4;
   repeated GamePathsVariant variants = 5;
+  string audio_lang_record_path = 6;
+  string scenario_record_path = 7;
 }
 
 message GamePathsVariant {
