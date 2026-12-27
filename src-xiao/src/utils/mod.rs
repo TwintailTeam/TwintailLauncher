@@ -73,3 +73,43 @@ pub fn https_url(url: &str) -> String {
         _ => url.to_owned(),
     }
 }
+
+pub fn audio_lang_code(name: &str) -> Option<&'static str> {
+    match name.trim() {
+        "Chinese" | "Chinese(PRC)" | "Cn" => Some("zh-cn"),
+        "English(US)" | "English" | "En" => Some("en-us"),
+        "Japanese" | "Jp" => Some("ja-jp"),
+        "Korean" | "Kr" => Some("ko-kr"),
+        _ => None,
+    }
+}
+
+pub fn audio_lang_name(code: &str, short: bool) -> Option<&'static str> {
+    match (code, short) {
+        ("zh-cn", false) => Some("Chinese"),
+        ("en-us", false) => Some("English(US)"),
+        ("ja-jp", false) => Some("Japanese"),
+        ("ko-kr", false) => Some("Korean"),
+        ("zh-cn", true) => Some("Cn"),
+        ("en-us", true) => Some("En"),
+        ("ja-jp", true) => Some("Jp"),
+        ("ko-kr", true) => Some("Kr"),
+        _ => None,
+    }
+}
+
+pub fn scenario_id(record: &str) -> Option<&'static str> {
+    match serde_json::from_str::<serde_json::Value>(record).ok()?["packageType"].as_str()? {
+        "FULL" => Some("CATEGORY_SCENARIO_FULL"),
+        "BASE" => Some("CATEGORY_SCENARIO_BASE"),
+        _ => None,
+    }
+}
+
+pub fn scenario_record(id: &str) -> Option<&'static str> {
+    match id {
+        "CATEGORY_SCENARIO_FULL" => Some(r#"{"packageType":"FULL"}"#),
+        "CATEGORY_SCENARIO_BASE" => Some(r#"{"packageType":"BASE"}"#),
+        _ => None,
+    }
+}
