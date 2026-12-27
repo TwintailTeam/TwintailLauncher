@@ -75,6 +75,7 @@ export default function AppSettings({ settings, theme, update, onBack }: { setti
                                 <PathInput tone={theme} label="Addons location" description="Where addons are installed." value={settings.default_addon_path} onChange={(val) => update("default_addon_path", val)} onBrowse={() => dialog.folder()} />
                                 <PathInput tone={theme} label="XXMI location" description="Where XXMI is installed." value={settings.xxmi_path} onChange={(val) => update("xxmi_path", val)} onBrowse={() => dialog.folder()} />
                                 <PathInput tone={theme} label="KeqingUnlock location" description="Where KeqingUnlock is installed." value={settings.keqingunlock_path} onChange={(val) => update("keqingunlock_path", val)} onBrowse={() => dialog.folder()} />
+                                <PathInput tone={theme} label="ReShade location" description="Where ReShade is installed." value={settings.reshade_path} onChange={(val) => update("reshade_path", val)} onBrowse={() => dialog.folder()} />
                             </Section>
                             {isLinux && (
                                 <Section title="Compatibility">
