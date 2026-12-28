@@ -6334,6 +6334,10 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 name = "twintaillauncher"
 version = "2.5.5"
 dependencies = [
+ "aes 0.8.4",
+ "base64 0.22.1",
+ "cbc",
+ "chrono",
  "fischl",
  "git2",
  "gumdrop",
@@ -6355,6 +6359,7 @@ dependencies = [
  "tokio",
  "uuid 1.26.0",
  "wgpu",
+ "windows 0.61.3",
 ]
 
 [[package]]

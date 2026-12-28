@@ -821,6 +821,9 @@ pub fn check_game_running<R: Runtime>(app: AppHandle<R>, id: String) -> Option<S
             let gm = get_manifest(&app, manifest_info.filename);
             if let Some(manifest) = gm {
                 if is_process_running("winetricks") || is_process_running("winetr") { return Some("preparing".to_string()); }
+                if manifest.biz == crate::utils::silver_palace::BIZ {
+                    return Some(if crate::utils::silver_palace::playing() { "running" } else { "idle" }.to_string());
+                }
                 let exe_name = manifest.paths.exe_filename.split('/').last().unwrap_or("");
                 let exe_stem = exe_name.split('.').next().unwrap_or(exe_name);
                 let exe_check = if exe_stem.len() > 15 { &exe_stem[..15] } else { exe_name };

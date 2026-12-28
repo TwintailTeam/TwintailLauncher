@@ -4,7 +4,7 @@ use crate::downloading::{DownloadGamePayload, QueueJobPayload};
 use crate::utils::db_manager::{get_install_info_by_id, get_manifest_info_by_id};
 use crate::utils::repo_manager::get_manifest;
 use crate::utils::{models::{FullGameFile, GameVersion}, run_async_command, show_dialog_with_callback};
-use fischl::download::game::{Game, Kuro, Sophon, Yostar, Zipped};
+use fischl::download::game::{Elementa, Game, Kuro, Sophon, Yostar, Zipped};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool,Ordering};
 use std::sync::{Arc, Mutex};
@@ -231,12 +231,13 @@ pub fn run_game_repair<R: Runtime>(h5: AppHandle<R>, payload: DownloadGamePayloa
             if !install_dir.exists() { std::fs::create_dir_all(install_dir).unwrap_or_default(); }
             let repairing_path = install_dir.join("repairing");
             let is_yostar = gm.biz == "arknights_global" || gm.biz == "stellasora_global";
+            let is_elementa = gm.biz == crate::utils::silver_palace::BIZ;
             #[cfg(target_os = "linux")]
-            if !is_yostar { crate::utils::apply_patch(&h5, i.directory.clone(), "aki".to_string(), "remove".to_string()); }
+            if !is_yostar && !is_elementa { crate::utils::apply_patch(&h5, i.directory.clone(), "aki".to_string(), "remove".to_string()); }
 
             log::debug!("Starting repair for {} with DOWNLOAD_MODE_RAW", i.name);
-            // yostar only ever uses the first manifest, kuro can ship multiple resource packs (wuwa: common + hd) that all need repairing
-            let urls = if is_yostar { picked.game.full.iter().take(1).cloned().collect::<Vec<FullGameFile>>() } else { picked.game.full.clone() };
+            // yostar and elementa only ever use the first manifest, kuro can ship multiple resource packs (wuwa: common + hd) that all need repairing
+            let urls = if is_yostar || is_elementa { picked.game.full.iter().take(1).cloned().collect::<Vec<FullGameFile>>() } else { picked.game.full.clone() };
             let combined_download_total: u64 = urls.iter().map(|e| e.compressed_size.parse::<u64>().unwrap_or(0)).sum();
             let combined_install_total: u64 = urls.iter().map(|e| e.decompressed_size.parse::<u64>().unwrap_or(0)).sum();
             let cumulative_download = Arc::new(std::sync::atomic::AtomicU64::new(0));
@@ -248,8 +249,8 @@ pub fn run_game_repair<R: Runtime>(h5: AppHandle<R>, payload: DownloadGamePayloa
                 let cancel_token = cancel_token.clone();
                 let is_last_manifest = manifest_idx == total_manifests - 1;
                 let single = total_manifests == 1;
-                // per pack resource base (wuwa), fall back to metadata one for single manifest games (pgr, yostar)
-                let res_base = if is_yostar || e.file_path.is_empty() { picked.metadata.res_list_url.clone() } else { e.file_path.clone() };
+                // per pack resource base (wuwa), fall back to metadata one for single manifest games (pgr, yostar, elementa)
+                let res_base = if is_yostar || is_elementa || e.file_path.is_empty() { picked.metadata.res_list_url.clone() } else { e.file_path.clone() };
                 let cb = {
                     let dlpayload = dlpayload.clone();
                     let job_id = job_id.clone();
@@ -278,7 +279,9 @@ pub fn run_game_repair<R: Runtime>(h5: AppHandle<R>, payload: DownloadGamePayloa
                     }
                 };
                 let ok = run_async_command(async {
-                    if is_yostar {
+                    if is_elementa {
+                        <Game as Elementa>::repair_game(e.file_url.clone(), res_base.clone(), i.directory.clone(), i.skip_hash_check.clone(), cb, Some(cancel_token.clone()), Some(verified_files.clone())).await
+                    } else if is_yostar {
                         <Game as Yostar>::repair_game(e.file_url.clone(), res_base.clone(), i.directory.clone(), i.skip_hash_check.clone(), cb, Some(cancel_token.clone()), Some(verified_files.clone())).await
                     } else {
                         <Game as Kuro>::repair_game(e.file_url.clone(), res_base.clone(), i.directory.clone(), i.skip_hash_check.clone(), cb, Some(cancel_token.clone()), Some(verified_files.clone()), Some(keep_files.clone())).await
@@ -288,7 +291,7 @@ pub fn run_game_repair<R: Runtime>(h5: AppHandle<R>, payload: DownloadGamePayloa
                 cumulative_download.fetch_add(e.compressed_size.parse::<u64>().unwrap_or(0), Ordering::SeqCst);
                 cumulative_install.fetch_add(e.decompressed_size.parse::<u64>().unwrap_or(0), Ordering::SeqCst);
             }
-            if rslt && !is_yostar {
+            if rslt && !is_yostar && !is_elementa {
                 let keep = keep_files.lock().unwrap().clone();
                 if !keep.is_empty() { run_async_command(fischl::utils::prune_unlisted(std::path::Path::new(&i.directory), &keep)); }
             }
@@ -298,7 +301,7 @@ pub fn run_game_repair<R: Runtime>(h5: AppHandle<R>, payload: DownloadGamePayloa
                 log::debug!("Repair completed for {} with DOWNLOAD_MODE_RAW", i.name);
                 success = true;
                 #[cfg(target_os = "linux")]
-                if !is_yostar { crate::utils::apply_patch(&h5, i.directory.clone(), "aki".to_string(), "add".to_string()); }
+                if !is_yostar && !is_elementa { crate::utils::apply_patch(&h5, i.directory.clone(), "aki".to_string(), "add".to_string()); }
             } else {
                 if !cancel_token.load(Ordering::Relaxed) { show_dialog_with_callback(&h5, "warning", "TwintailLauncher", "dialogs.game_repair_error", Some(vec!["dialogs.buttons.ok"]), None, Some(std::collections::HashMap::from([("install_name", i.name.as_str())]))); }
                 h5.emit("repair_complete", ()).unwrap();

@@ -32,6 +32,7 @@ pub mod gpu;
 pub mod models;
 pub mod repo_manager;
 pub mod shortcuts;
+pub mod silver_palace;
 pub mod system_tray;
 pub mod discord_rpc;
 

@@ -1,3 +1,4 @@
+use crate::utils::silver_palace;
 use crate::utils::models::{GameManifest, GlobalSettings, LauncherInstall};
 use crate::utils::{apply_xxmi_tweaks,get_mi_path_from_game,prevent_system_idle,show_dialog_with_callback};
 use std::process::{Command, Stdio};
@@ -43,6 +44,11 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
     let suspend_start = if crate::utils::is_flatpak() { app.path().resource_dir()?.join("resources/suspend_start.exe").to_str().unwrap().to_string().replace("/app/lib/", "/run/parent/app/lib/") } else { app.path().resource_dir()?.join("resources/suspend_start.exe").to_str().unwrap().to_string().replace("/usr/lib/", "/run/host/usr/lib/") };
     #[cfg(debug_assertions)]
     let suspend_start = app.path().resource_dir()?.join("resources/suspend_start.exe").to_str().unwrap().to_string();
+    let sp_handoff_res = app.path().resource_dir()?.join("resources/sp_handoff.exe");
+    #[cfg(not(debug_assertions))]
+    let sp_handoff_path = if !is_proton { sp_handoff_res.to_str().unwrap().to_string() } else if crate::utils::is_flatpak() { sp_handoff_res.to_str().unwrap().to_string().replace("/app/lib/", "/run/parent/app/lib/") } else { sp_handoff_res.to_str().unwrap().to_string().replace("/usr/lib/", "/run/host/usr/lib/") };
+    #[cfg(debug_assertions)]
+    let sp_handoff_path = sp_handoff_res.to_str().unwrap().to_string();
     let games_launcher = { let d = app.path().app_data_dir()?; if crate::utils::is_flatpak() && std::fs::symlink_metadata("/home").map(|m| m.file_type().is_symlink()).unwrap_or(false) { std::fs::canonicalize(&d).unwrap_or(d) } else { d } }.join("Games.exe").to_str().unwrap().to_string();
     let appid = get_steam_appid();
     // Wuwa webviews (login etc.) render blank under wine without usebitmap.flag next to KRWebClient.exe
@@ -58,6 +64,13 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
             show_dialog_with_callback(app, "error", "TwintailLauncher", "dialogs.package_update_error", Some(vec!["dialogs.buttons.ok"]), None, Some(std::collections::HashMap::from([("package_id", "Games.exe")])));
             return Ok(false);
         }
+    }
+
+    let uses_sp_handoff = gm.biz == silver_palace::BIZ && (install.launch_command.is_empty() || install.launch_command.contains("%command%"));
+    if uses_sp_handoff && !sp_handoff_res.exists() {
+        log::error!("Missing Silver Palace Wine handoff helper at {}", sp_handoff_res.display());
+        show_dialog_with_callback(app, "error", "TwintailLauncher", "dialogs.launch_cmd_critical", None, None, None);
+        return Ok(false);
     }
 
     if !steamrtp.exists() {
@@ -160,8 +173,53 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
         found
     } else { install.use_gamemode };
 
+    let sp_handoff = if uses_sp_handoff {
+        let win_root = match silver_palace::wine_game_root(&prefixp, dirp, is_proton) {
+            Ok(root) => root,
+            Err(e) => {
+                log::error!("Failed to map Silver Palace Wine drive for {}: {e}", install.name);
+                show_dialog_with_callback(app, "error", "TwintailLauncher", "dialogs.launch_cmd_critical", None, None, None);
+                return Ok(false);
+            }
+        };
+        let udid = silver_palace::device_udid(app.path().app_data_dir().ok().as_deref());
+        let handoff = match silver_palace::prepare_handoff(&win_root, &udid) {
+            Ok(h) => h,
+            Err(e) => {
+                log::error!("Failed to prepare Silver Palace handoff for {}: {e}", install.name);
+                show_dialog_with_callback(app, "error", "TwintailLauncher", "dialogs.launch_cmd_critical", None, None, None);
+                return Ok(false);
+            }
+        };
+        let target = format!("{win_root}\\{}", silver_palace::CLIENT);
+        let workdir = if win_root.ends_with(':') { format!("{win_root}\\") } else { win_root };
+        Some((target, workdir, handoff))
+    } else { None };
+    let apply_sp_env = |cmd: &mut Command| {
+        if let Some((ref target, ref workdir, ref handoff)) = sp_handoff {
+            cmd.env("TTL_SP_SHM_NAME", &handoff.mapping_name);
+            cmd.env("TTL_SP_SHM_DATA", &handoff.payload);
+            cmd.env("TTL_SP_TARGET", target);
+            cmd.env("TTL_SP_WORKDIR", workdir);
+        }
+    };
+
     // Endfield has to be booted through suspend_start.exe with Games.exe as launcher
-    let default_command = if is_proton {
+    let default_command = if let Some((_, _, ref handoff)) = sp_handoff {
+        let full_args = if args.is_empty() {
+            format!("'{}' '-ClickId='", handoff.key_arg)
+        } else {
+            format!("'{}' '-ClickId=' {args}", handoff.key_arg)
+        };
+        if is_proton {
+            let steamrt_run = format!("'{steamrt}' --verb={verb} -- '{reaper}' SteamLaunch AppId={appid} -- '{runner}/{wine64}' {verb} 'z:\\{sp_handoff_path}' {full_args}");
+            if gamemode_ok { format!("gamemoderun {steamrt_run}") } else { steamrt_run }
+        } else if gamemode_ok {
+            format!("gamemoderun '{runner}/{wine64}' 'z:\\{sp_handoff_path}' {full_args}")
+        } else {
+            format!("'{runner}/{wine64}' 'z:\\{sp_handoff_path}' {full_args}")
+        }
+    } else if is_proton {
         let steamrt_run = if gm.biz == "endfield_global" && !install.steam_imported { format!("'{steamrt}' --verb={verb} -- '{reaper}' SteamLaunch AppId={appid} -- '{runner}/{wine64}' {verb} 'z:\\{suspend_start}' --launcher 'z:\\{games_launcher}' '{drive}' {args}") } else { format!("'{steamrt}' --verb={verb} -- '{reaper}' SteamLaunch AppId={appid} -- '{runner}/{wine64}' {verb} '{drive}' {args}") };
         if gamemode_ok { format!("gamemoderun {steamrt_run}") } else { format!("{steamrt_run}") }
     } else if gm.biz == "endfield_global" && !install.steam_imported {
@@ -216,6 +274,8 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
                 }).collect::<Option<Vec<_>>>().and_then(|vec| Some(vec.into_iter().flatten().collect()));
             if let Some(env_vars) = parsed { for (k, v) in env_vars { cmd.env(k, v); } }
         }
+
+        apply_sp_env(&mut cmd);
 
         // Load before we spawn the game
         load_xxmi(app, install.clone(), prefix.clone(), gs.xxmi_path.clone(), runner.clone(), wine64.clone(), exe.clone(), is_proton);
@@ -295,6 +355,10 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
                     match (tmp.next(), tmp.next()) { (Some(k), Some(v)) if !k.is_empty() => Some(Some((k, v.replace("\"", "")))), _ => None }
                 }).collect::<Option<Vec<_>>>().and_then(|vec| Some(vec.into_iter().flatten().collect()));
             if let Some(env_vars) = parsed { for (k, v) in env_vars { cmd.env(k, v); } }
+        }
+
+        if c.contains("%command%") {
+            apply_sp_env(&mut cmd);
         }
 
         // Load before we spawn the game
@@ -523,6 +587,16 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
     let game = gm.paths.exe_filename.clone();
     let exe = gm.paths.exe_filename.clone().split('/').last().unwrap().to_string();
 
+    let sp_launch = if gm.biz == silver_palace::BIZ {
+        match silver_palace::prepare_windows_launch(&install.directory, app.path().app_data_dir().ok().as_deref()) {
+            Ok(ctx) => Some(ctx),
+            Err(_) => {
+                show_dialog_with_callback(app, "error", "TwintailLauncher", "dialogs.launch_cmd_critical", None, None, None);
+                return Ok(false);
+            }
+        }
+    } else { None };
+
     // Endfield needs official launcher as suspend_start.exe parent, fetch it if missing
     if gm.biz == "endfield_global" && !install.steam_imported && !app.path().app_data_dir()?.join("Games.exe").exists() {
         let _ = std::fs::create_dir_all(app.path().app_data_dir()?.join(".hgshim"));
@@ -544,21 +618,46 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
         cmd.stderr(Stdio::inherit());
         cmd.current_dir(dir.clone());
 
-        match cmd.spawn() {
-            Ok(mut child) => match child.try_wait() {
-                Ok(Some(status)) => {
-                    if !status.success() { log::info!("Executing prelaunch command: \"{}\" failed with status: {}", pre_launch, status.code().unwrap()); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_failed", None, None, None); }
+        if let Some(ref sp) = sp_launch {
+            match sp.spawn_prelaunch(&mut cmd) {
+                Ok(Some(code)) => {
+                    if code != 0 { log::info!("Executing prelaunch command: \"{}\" failed with status: {}", pre_launch, code); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_failed", None, None, None); }
                 }
                 Ok(None) => { log::info!("Executing prelaunch command: \"{}\"", pre_launch); }
-                Err(_) => { log::error!("Executing prelaunch command: \"{}\" failed! Is command correct?", pre_launch); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_incorrect", None, None, None); }
-            },
-            Err(_) => { log::error!("Executing prelaunch command \"{}\" failed catastrophically!", pre_launch); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_critical", None, None, None); }
+                Err(e) => { log::error!("Executing prelaunch command \"{}\" failed catastrophically: {e}", pre_launch); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_critical", None, None, None); }
+            }
+        } else {
+            match cmd.spawn() {
+                Ok(mut child) => match child.try_wait() {
+                    Ok(Some(status)) => {
+                        if !status.success() { log::info!("Executing prelaunch command: \"{}\" failed with status: {}", pre_launch, status.code().unwrap()); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_failed", None, None, None); }
+                    }
+                    Ok(None) => { log::info!("Executing prelaunch command: \"{}\"", pre_launch); }
+                    Err(_) => { log::error!("Executing prelaunch command: \"{}\" failed! Is command correct?", pre_launch); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_incorrect", None, None, None); }
+                },
+                Err(_) => { log::error!("Executing prelaunch command \"{}\" failed catastrophically!", pre_launch); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.prelaunch_cmd_critical", None, None, None); }
+            }
         }
     }
 
     // Run xxmi first
     load_xxmi(app, install.clone(), gs.xxmi_path, exe.clone());
     load_fps_unlock(install.clone(), gm.biz.clone(), dir.clone(), gs.fps_unlock_path);
+
+    let finish_sp = |label: &str, fail_dialog: &str, res: std::io::Result<Option<i32>>| {
+        match res {
+            Ok(Some(code)) => {
+                if code != 0 { log::info!("Executing launch command: \"{}\" failed with status: {}", label, code); show_dialog_with_callback(&app, "error", "TwintailLauncher", fail_dialog, None, None, None); }
+            }
+            Ok(None) => {
+                let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs().to_string();
+                update_install_last_played_by_id(app, install.id.clone(), time);
+                start_playtime_tracker(app, install.clone(), gm.clone(), exe.clone());
+                log::info!("Executing launch command: \"{}\"", label);
+            }
+            Err(e) => { log::error!("Executing launch command \"{}\" failed catastrophically: {e}", label); show_dialog_with_callback(&app, "error", "TwintailLauncher", "dialogs.launch_cmd_critical", None, None, None); }
+        }
+    };
 
     let rslt = if install.launch_command.is_empty() {
         let mut args = install.launch_args.clone();
@@ -577,6 +676,7 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
 
         // Endfield has to be booted through suspend_start.exe with Games.exe as launcher
         let mut cmd = if gm.biz == "endfield_global" && !install.steam_imported { let mut c = Command::new(app.path().resource_dir()?.join("resources/suspend_start.exe")); c.arg("--launcher").arg(app.path().app_data_dir()?.join("Games.exe")).arg(&full_path_str); c } else { Command::new(&full_path_str) };
+        if let Some(ref sp) = sp_launch { cmd.args([sp.key_arg(), "-ClickId="]); }
         if !args.is_empty() { cmd.args(args.split_whitespace().collect::<Vec<_>>()); }
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
@@ -593,6 +693,11 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
                     match (tmp.next(), tmp.next()) { (Some(k), Some(v)) if !k.is_empty() => Some(Some((k, v.replace("\"", "")))), _ => None }
                 }).collect::<Option<Vec<_>>>().and_then(|vec| Some(vec.into_iter().flatten().collect()));
             if let Some(env_vars) = parsed { for (k, v) in env_vars { cmd.env(k, v); } }
+        }
+
+        if let Some(ref sp) = sp_launch {
+            finish_sp(&full_path_str, "dialogs.launch_run_cmd_failed", sp.spawn_game(&mut cmd));
+            return Ok(true);
         }
 
         match cmd.spawn() {
@@ -630,6 +735,7 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
 
         // Endfield has to be booted through suspend_start.exe with Games.exe as launcher
         let mut cmd = if gm.biz == "endfield_global" && !install.steam_imported { let mut sc = Command::new(app.path().resource_dir()?.join("resources/suspend_start.exe")); sc.arg("--launcher").arg(app.path().app_data_dir()?.join("Games.exe")).arg(&c); sc } else { Command::new(&c) };
+        if let Some(ref sp) = sp_launch { cmd.args([sp.key_arg(), "-ClickId="]); }
         if !args.is_empty() { cmd.args(args.split_whitespace().collect::<Vec<_>>()); }
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
@@ -646,6 +752,11 @@ pub fn launch<R: Runtime>(app: &AppHandle<R>, install: LauncherInstall, gm: Game
                     match (tmp.next(), tmp.next()) { (Some(k), Some(v)) if !k.is_empty() => Some(Some((k, v.replace("\"", "")))), _ => None }
                 }).collect::<Option<Vec<_>>>().and_then(|vec| Some(vec.into_iter().flatten().collect()));
             if let Some(env_vars) = parsed { for (k, v) in env_vars { cmd.env(k, v); } }
+        }
+
+        if let Some(ref sp) = sp_launch {
+            finish_sp(&c, "dialogs.launch_cmd_failed", sp.spawn_game(&mut cmd));
+            return Ok(true);
         }
 
         match cmd.spawn() {
@@ -754,12 +865,15 @@ fn start_playtime_tracker<R: Runtime>(app: &AppHandle<R>, install: LauncherInsta
     #[cfg(target_os = "linux")]
     let exe_name = { let stem = exe_name.split('.').next().unwrap_or(&exe_name); stem[..stem.len().min(15)].to_string() };
     std::thread::spawn(move || {
+        let is_playing = || if gm.biz == silver_palace::BIZ {
+            silver_palace::playing()
+        } else { is_process_running(&exe_name) };
         let mut last_db_write_elapsed: u64 = 0;
         const POLL_MS: u64 = 500;
         const MAX_WAIT_POLLS: u64 = 240;
         let mut appeared = false;
         for _ in 0..MAX_WAIT_POLLS {
-            if is_process_running(&exe_name) { appeared = true; break; }
+            if is_playing() { appeared = true; break; }
             std::thread::sleep(std::time::Duration::from_millis(POLL_MS));
         }
         if !appeared {
@@ -776,7 +890,7 @@ fn start_playtime_tracker<R: Runtime>(app: &AppHandle<R>, install: LauncherInsta
         let started = std::time::Instant::now();
         loop {
             std::thread::sleep(std::time::Duration::from_millis(POLL_MS));
-            let running = is_process_running(&exe_name);
+            let running = is_playing();
             let elapsed = started.elapsed().as_secs();
             if !running || elapsed - last_db_write_elapsed >= 10 {
                 let new_total = base_playtime + elapsed;

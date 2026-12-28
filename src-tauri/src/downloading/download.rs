@@ -4,7 +4,7 @@ use crate::downloading::{DownloadGamePayload, QueueJobPayload};
 use crate::utils::db_manager::{get_install_info_by_id, get_manifest_info_by_id};
 use crate::utils::repo_manager::get_manifest;
 use crate::utils::{models::{FullGameFile, GameVersion}, run_async_command, show_dialog_with_callback};
-use fischl::download::game::{Game, Kuro, Sophon, Yostar, Zipped};
+use fischl::download::game::{Elementa, Game, Kuro, Sophon, Yostar, Zipped};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -234,8 +234,9 @@ pub fn run_game_download<R: Runtime>(h4: AppHandle<R>, payload: DownloadGamePayl
 
                 log::debug!("Starting game download using DOWNLOAD_MODE_RAW with {} manifest(s)", picked.game.full.len());
                 let is_yostar = gm.biz == "arknights_global" || gm.biz == "stellasora_global";
-                // yostar only ever uses the first manifest, kuro can ship multiple resource packs (wuwa: common + hd) that all need installing
-                let urls = if is_yostar { picked.game.full.iter().take(1).cloned().collect::<Vec<FullGameFile>>() } else { picked.game.full.clone() };
+                let is_elementa = gm.biz == crate::utils::silver_palace::BIZ;
+                // yostar and elementa only ever use the first manifest, kuro can ship multiple resource packs (wuwa: common + hd) that all need installing
+                let urls = if is_yostar || is_elementa { picked.game.full.iter().take(1).cloned().collect::<Vec<FullGameFile>>() } else { picked.game.full.clone() };
                 let combined_download_total: u64 = urls.iter().map(|e| e.compressed_size.parse::<u64>().unwrap_or(0)).sum();
                 let combined_install_total: u64 = urls.iter().map(|e| e.decompressed_size.parse::<u64>().unwrap_or(0)).sum();
                 let cumulative_download = Arc::new(std::sync::atomic::AtomicU64::new(0));
@@ -246,8 +247,8 @@ pub fn run_game_download<R: Runtime>(h4: AppHandle<R>, payload: DownloadGamePayl
                     let cancel_token = cancel_token.clone();
                     let is_last_manifest = manifest_idx == total_manifests - 1;
                     let single = total_manifests == 1;
-                    // per pack resource base (wuwa), fall back to metadata one for single manifest games (pgr, yostar)
-                    let res_base = if is_yostar || e.file_path.is_empty() { picked.metadata.res_list_url.clone() } else { e.file_path.clone() };
+                    // per pack resource base (wuwa), fall back to metadata one for single manifest games (pgr, yostar, elementa)
+                    let res_base = if is_yostar || is_elementa || e.file_path.is_empty() { picked.metadata.res_list_url.clone() } else { e.file_path.clone() };
                     let cb = {
                         let dlpayload = dlpayload.clone();
                         let h4 = h4.clone();
@@ -276,7 +277,9 @@ pub fn run_game_download<R: Runtime>(h4: AppHandle<R>, payload: DownloadGamePayl
                         }
                     };
                     let ok = run_async_command(async {
-                        if is_yostar {
+                        if is_elementa {
+                            <Game as Elementa>::download(e.file_url.clone(), res_base.clone(), install.directory.clone(), cb, Some(cancel_token.clone()), Some(verified_files.clone())).await
+                        } else if is_yostar {
                             <Game as Yostar>::download(e.file_url.clone(), res_base.clone(), install.directory.clone(), cb, Some(cancel_token.clone()), Some(verified_files.clone())).await
                         } else {
                             <Game as Kuro>::download(e.file_url.clone(), res_base.clone(), install.directory.clone(), cb, Some(cancel_token.clone()), Some(verified_files.clone())).await
@@ -292,7 +295,7 @@ pub fn run_game_download<R: Runtime>(h4: AppHandle<R>, payload: DownloadGamePayl
                     log::debug!("Download complete for {}, marking as complete", install.name);
                     success = true;
                     #[cfg(target_os = "linux")]
-                    if !is_yostar { crate::utils::apply_patch(&h4, install.directory.clone(), "aki".to_string(), "add".to_string()); }
+                    if !is_yostar && !is_elementa { crate::utils::apply_patch(&h4, install.directory.clone(), "aki".to_string(), "add".to_string()); }
                 } else {
                     if !cancel_token.load(Ordering::Relaxed) { show_dialog_with_callback(&h4, "warning", "TwintailLauncher", "dialogs.game_download_error", Some(vec!["dialogs.buttons.ok"]), None, Some(std::collections::HashMap::from([("install_name", install.name.as_str())]))); }
                     h4.emit("download_complete", ()).unwrap();

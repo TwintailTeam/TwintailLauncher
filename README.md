@@ -27,6 +27,7 @@ TTL is an all-in-one tool for downloading, managing, and launching your favorite
 * Aether Gazer
 * Arknights Endfield
 * The Seven Deadly Sins: Grand Cross
+* Silver Palace
 
 ### Screenshots
 
