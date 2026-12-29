@@ -73,9 +73,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bitflags"
-version = "2.13.2"
+version = "2.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+checksum = "3b5a669bcc736fea33ebf6dd91582933f8a3a409fec6b08e0a36d401736a86a6"
 dependencies = [
  "serde_core",
 ]
@@ -548,7 +548,7 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 [[package]]
 name = "fischl"
 version = "2.0.0"
-source = "git+https://github.com/TwintailTeam/fischl-rs?branch=2.0.0#0cbe4feb6cabe4314bdc04d380e07587cd8955c9"
+source = "git+https://github.com/TwintailTeam/fischl-rs?branch=2.0.0#c0b04e7d1cbdcb8f15850b3c1a1bcf298d74f85f"
 dependencies = [
  "hdiffpatch-rs",
  "prost",
@@ -932,9 +932,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-util"
-version = "0.1.22"
+version = "0.1.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
+checksum = "3ed6bc133d1596e01ed1c7cffec4c4e3cf6de9ff0e22bd3e805c89977614a2a7"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -1376,9 +1376,9 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "openssl-src"
-version = "400.1.0+4.1.0"
+version = "400.1.1+4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "beb32669a3bd9a4c093f25e7a91a39e6ccc8cf66f60e5acc3c6e1dbd5140ee0e"
+checksum = "3d7dbf75536463b8819db223632b7feac23407bdb4297487b19973883726e4de"
 dependencies = [
  "cc",
 ]
@@ -1541,9 +1541,9 @@ dependencies = [
 
 [[package]]
 name = "reqwest"
-version = "0.13.5"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
+checksum = "0e0653e9e1f72c9407e6ce9b60f1b71b1a8a1d73ad6ba82a8060205ac785ebe6"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -2210,15 +2210,16 @@ dependencies = [
 
 [[package]]
 name = "tower-http"
-version = "0.6.11"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
+checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
 dependencies = [
  "bitflags",
  "bytes",
  "futures-util",
  "http",
  "http-body",
+ "percent-encoding",
  "pin-project-lite",
  "tower",
  "tower-layer",
@@ -2276,7 +2277,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 [[package]]
 name = "ttarchive"
 version = "1.0.0"
-source = "git+https://github.com/TwintailTeam/ttarchive.git?branch=main#285d52800cb6c57a676cd6647bc3a246f890e343"
+source = "git+https://github.com/TwintailTeam/ttarchive.git?branch=main#097aea128e3ef2e895a67ed2ff0df45daca798d6"
 
 [[package]]
 name = "twintaillauncher"
