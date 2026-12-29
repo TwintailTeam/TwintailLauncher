@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Button, EmptyState, HomeIcon, Input, PageHeader, type Tone } from "cissia";
-
-export type GameRegion = Record<string, any>;
-export type Game = { key: string; name: string; repo: string; regions: GameRegion[] };
+import type { Game, GameRegion } from "../types";
 
 // TODO: temp UI ugly as fuck remake...
 export default function Homepage({ games, theme, onSelect, onBack }: { games: Game[]; theme: Tone; onSelect: (region: GameRegion) => void; onBack?: () => void }) {
@@ -31,7 +29,8 @@ export default function Homepage({ games, theme, onSelect, onBack }: { games: Ga
                                     <div className="relative aspect-video overflow-hidden bg-zinc-950">
                                         {banner && <img src={banner} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                                         <div className="absolute inset-0 bg-linear-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
-                                        {main.status === 2 && <div className="absolute top-3 right-3"><span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-amber-950 shadow-lg">Coming soon</span></div>}
+                                        {main.status === "GAME_STATUS_RESERVED" && <div className="absolute top-3 right-3"><span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-amber-950 shadow-lg">Coming soon</span></div>}
+                                        {main.status === "GAME_STATUS_EOS" && <div className="absolute top-3 right-3"><span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500 text-red-950 shadow-lg">End of Service</span></div>}
                                         <div className="absolute bottom-3 left-3 right-3 flex items-end gap-3">
                                             {main.icon && <img src={main.icon} alt="" loading="lazy" decoding="async" className="w-14 h-14 rounded-xl ring-1 ring-white/20 shadow-lg" />}
                                             <div className="min-w-0">
@@ -44,7 +43,7 @@ export default function Homepage({ games, theme, onSelect, onBack }: { games: Ga
                                         <p className="text-sm text-zinc-400 line-clamp-3 min-h-15">{main.description}</p>
                                         <div className="flex flex-wrap gap-2">
                                             {game.regions.map((region) => (
-                                                <Button key={region.id} variant="small" disabled={region.status === 2} onClick={() => onSelect(region)} className="disabled:opacity-40 disabled:cursor-not-allowed">
+                                                <Button key={region.id} variant="small" disabled={region.status === "GAME_STATUS_RESERVED" || region.status === "GAME_STATUS_EOS"} onClick={() => onSelect(region)} className="disabled:opacity-40 disabled:cursor-not-allowed">
                                                     {region.region}
                                                     <span className="ml-1.5 text-zinc-500">{region.latest_version}</span>
                                                 </Button>

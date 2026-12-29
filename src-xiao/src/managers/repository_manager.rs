@@ -1,6 +1,7 @@
 use crate::managers::database_manager::DbInstances;
 use crate::managers::network_manager::LauncherState;
 use git2::Binding;
+use sqlx::Row;
 
 #[derive(Debug, Clone)]
 pub struct Repository {
@@ -163,7 +164,7 @@ pub fn auto_sync(app: xiao::AppHandle, manifests_dir: std::path::PathBuf) {
                 continue;
             }
             let mut repositories: Vec<_> = super::DEFAULT_REPOSITORIES.iter().filter_map(|(url, branch)| Repository::new(&manifests_dir, url, branch).inspect_err(|e| log::error!("Invalid default repository {url}: {e}")).ok()).collect();
-            let strangers = db.select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| sqlx::Row::get::<i64, _>(row, "stranger_repo_update_check") != 0);
+            let strangers = db.select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| row.get::<i64, _>("stranger_repo_update_check") != 0);
             if strangers {
                 for repository in Repository::discover(&manifests_dir) {
                     if !repositories.iter().any(|known| known.id == repository.id) {

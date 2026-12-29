@@ -56,11 +56,15 @@ impl DbInstances {
         })
     }
 
-    /// `INSERT INTO table (a, b) VALUES ($1, $2)`; true when a row was inserted
-    pub fn insert(&self, table: &str, values: &[(&str, DbValue)]) -> bool {
+    /// `INSERT INTO table (a, b) VALUES ($1, $2) RETURNING *`; The inserted row with its column defaults filled in
+    pub fn insert(&self, table: &str, values: &[(&str, DbValue)]) -> Option<sqlx::sqlite::SqliteRow> {
         let columns = values.iter().map(|(column, _)| format!("\"{column}\"")).collect::<Vec<_>>().join(", ");
         let placeholders = (1..=values.len()).map(|index| format!("${index}")).collect::<Vec<_>>().join(", ");
-        self.execute(format!("INSERT INTO \"{table}\" ({columns}) VALUES ({placeholders})"), values)
+        let sql = format!("INSERT INTO \"{table}\" ({columns}) VALUES ({placeholders}) RETURNING *");
+        crate::utils::run_async_command(async {
+            let db = self.0.lock().await.get("db").unwrap().clone();
+            Self::bind_values(sqlx::query(sqlx::AssertSqlSafe(sql)), values).fetch_optional(&db).await.unwrap()
+        })
     }
 
     /// `UPDATE table SET a = $1 WHERE b = $2`; true when a row changed. Empty filter updates every row

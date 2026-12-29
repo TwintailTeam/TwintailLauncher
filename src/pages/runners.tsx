@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@xiao/api";
 import { Button, DownloadIcon, EmptyState, FolderOpenIcon, ListRow, PageHeader, STAT_TILE_VALUE, type Tab, Tabs, type Tone, TrashIcon, WineIcon } from "cissia";
-
-export type RunnerVersion = { name: string; size?: string; path?: string; binary?: string };
-export type RunnerMaintainer = { name: string; source_url: string; website_url: string; community_url: string };
-export type Runner = { id: string; display_name: string; custom: boolean; type?: string; maintainer_info?: RunnerMaintainer; installed: RunnerVersion[]; downloadable: RunnerVersion[] };
+import type { Runner, RunnerVersion } from "../types";
 
 export default function RunnersPage({ open, theme, onBack }: { open: boolean; theme: Tone; onBack: () => void }) {
     const [runners, setRunners] = useState<Runner[]>([]);
@@ -30,7 +27,7 @@ export default function RunnersPage({ open, theme, onBack }: { open: boolean; th
 
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden">
-            <PageHeader icon={WineIcon} tone={theme} title="Runner Manager" subtitle={`${totalInstalled} installed`} onBack={onBack} backLabel="Back" />
+            <PageHeader icon={WineIcon} tone={theme} title="Runner Manager" subtitle={`${totalInstalled} ${totalInstalled > 1 ? "runners" : "runner"} installed`} onBack={onBack} backLabel="Back" />
             {runner ? (
                 <div className="flex flex-1 overflow-hidden">
                     <Tabs tabs={tabs} activeTab={runner.id} onTabChange={(id: string) => {

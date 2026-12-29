@@ -13,7 +13,7 @@ impl XiaoCommand for SetAppSettings {
     fn execute(app: &AppHandle, args: Self::Args) -> Result<Self::Output, String> {
         let db = app.state::<DbInstances>();
         let key = args["key"].as_str().ok_or("key must be a string")?;
-        if key == "id" || !db.select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| sqlx::Row::columns(row).iter().any(|column| column.name() == key)) {
+        if key == "id" || !db.select("application_settings", &[("id", 1.into())]).first().is_some_and(|row| row.columns().iter().any(|column| column.name() == key)) {
             return Err(format!("Unknown setting `{key}`"));
         }
 

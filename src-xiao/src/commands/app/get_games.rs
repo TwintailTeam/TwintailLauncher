@@ -42,7 +42,7 @@ impl XiaoCommand for GetGames {
                                         "region": region["display_name"],
                                         "display_name": game.display_name,
                                         "description": game.description,
-                                        "status": game.status,
+                                        "status": crate::proto::GameStatusInfo::try_from(game.status).unwrap_or(crate::proto::GameStatusInfo::GameStatusUnknown).as_str_name(),
                                         "latest_version": game.latest_version,
                                         "icon": assets.game_icon_url,
                                         "hero": assets.game_hero_url,

@@ -84,7 +84,7 @@ fn audio_lang_code(name: &str) -> Option<&'static str> {
     }
 }
 
-fn audio_lang_name(code: &str, short: bool) -> Option<&'static str> {
+pub fn audio_lang_name(code: &str, short: bool) -> Option<&'static str> {
     match (code, short) {
         ("zh-cn", false) => Some("Chinese"),
         ("en-us", false) => Some("English(US)"),

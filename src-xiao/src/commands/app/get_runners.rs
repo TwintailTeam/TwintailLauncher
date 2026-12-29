@@ -3,6 +3,7 @@ use crate::managers::database_manager::DbInstances;
 use crate::managers::repository_manager::Repository;
 use crate::proto::twintail_manifest::Manifest;
 use serde_json::{Value, json};
+use sqlx::Row;
 use xiao::{AppHandle, XiaoCommand};
 
 impl XiaoCommand for GetRunners {
@@ -14,7 +15,7 @@ impl XiaoCommand for GetRunners {
     fn execute(app: &AppHandle, _args: Self::Args) -> Result<Self::Output, String> {
         let db = app.state::<DbInstances>();
         let settings = db.select("application_settings", &[("id", 1.into())]);
-        let runners_dir = std::path::PathBuf::from(settings.first().map(|row| sqlx::Row::get::<String, _>(row, "default_compat_runner_path")).ok_or("No application settings!")?);
+        let runners_dir = std::path::PathBuf::from(settings.first().map(|row| row.get::<String, _>("default_compat_runner_path")).ok_or("No application settings!")?);
         let mut dirs = vec![runners_dir];
         for steam in [".steam/root/compatibilitytools.d", ".local/share/Steam/compatibilitytools.d"] {
             if let Some(dir) = app.path().home_dir().and_then(|home| home.join(steam).canonicalize().ok())
