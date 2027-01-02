@@ -55,7 +55,7 @@ pub fn on_close_requested(app: &xiao::AppHandle, payload: serde_json::Value) {
             app.window().hide();
             app.tray().set_item_text("toggle", "Show");
         }
-        Some(-1) => app.emit("launcher://prompt", serde_json::json!({ "kind": "tray" })),
+        Some(-1) => crate::utils::show_dialog(app, "tray", "confirm", "Hide to tray?", "Keep the launcher running in the system tray when you close the window?\nYou can change this later in Application Settings.", &[("Exit", "secondary", "exit"), ("Hide to tray", "primary", "hide")]),
         _ => {}
     }
 }

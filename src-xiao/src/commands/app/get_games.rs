@@ -12,8 +12,7 @@ impl XiaoCommand for GetGames {
 
     fn execute(app: &AppHandle, _args: Self::Args) -> Result<Self::Output, String> {
         let manifests_dir = app.path().app_data_dir().ok_or("No app data directory!")?.join("manifests");
-        let mut repositories = Repository::discover(&manifests_dir);
-        repositories.sort_by(|a, b| a.id.cmp(&b.id));
+        let repositories = Repository::list(&manifests_dir);
 
         let mut games = Vec::new();
         for repository in &repositories {

@@ -37,7 +37,7 @@ import Homepage from "./pages/homepage";
 import RunnersPage from "./pages/runners";
 import DownloadGame from "./popups/download_game";
 import InstallSettings from "./popups/install_settings";
-import type { Game, Install, InstallInfo, Page, Popup } from "./types";
+import type { Game, Install, InstallInfo, Page, Popup, Prompt } from "./types";
 import EditInstall from "./popups/edit_install";
 
 const DONATE_LINKS = [
@@ -47,8 +47,6 @@ const DONATE_LINKS = [
 ];
 
 export default function App() {
-    const [installId, setInstallId] = useState("");
-    const installed = installId !== "";
     const [page, setPage] = useState<Page>("");
     const [popup, setPopup] = useState<Popup>("");
 
@@ -56,19 +54,23 @@ export default function App() {
     const changePage = (next: Page) => {
         (document.activeElement as HTMLElement | null)?.blur();
         if (next) setDonateOpen(false);
-        setPage(next || selected ? next : "home");
+        setPage(next || selectedRegion ? next : "home");
     };
 
     // === App important states ===
     const [launcherState, setLauncherState] = useState<Record<string, any>>({});
-    const [prompt, setPrompt] = useState("");
+    const [prompt, setPrompt] = useState<Prompt | null>(null);
     useEffect(() => {
         const unlisten = listen<Record<string, any>>("launcher://state", setLauncherState);
         invoke<Record<string, any>>("get_launcher_state").then(setLauncherState);
         return () => { unlisten.then((stop) => stop()); };
     }, []);
     useEffect(() => {
-        const unlisten = listen<{ kind: string }>("launcher://prompt", ({ kind }) => setPrompt(kind));
+        const unlisten = listen<Prompt>("launcher://prompt", setPrompt);
+        return () => { unlisten.then((stop) => stop()); };
+    }, []);
+    useEffect(() => {
+        const unlisten = listen<typeof applicationSettings>("launcher://application-settings", setApplicationSettings);
         return () => { unlisten.then((stop) => stop()); };
     }, []);
     // === App important states ===
@@ -78,6 +80,10 @@ export default function App() {
     const [donatePing, setDonatePing] = useState(false);
     useEffect(() => { if (!donateOpen) setDonatePing(false); }, [donateOpen]);
     useEffect(() => {
+        const unlisten = listen("launcher://donate", () => { setDonateOpen(true); setDonatePing(true); });
+        return () => { unlisten.then((stop) => stop()); };
+    }, []);
+    useEffect(() => {
         if (!donateOpen) return;
         const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setDonateOpen(false); };
         window.addEventListener("keydown", onKey);
@@ -86,22 +92,22 @@ export default function App() {
     // === Donation reminder ===
 
     // === Application settings ===
-    const [settings, setSettings] = useState<Record<string, any>>({});
-    const theme: Tone = settings.theme ?? "accent";
-    useEffect(() => { invoke<Record<string, any>>("get_app_settings").then(setSettings); }, []);
+    const [applicationSettings, setApplicationSettings] = useState<Record<string, any>>({});
+    const theme: Tone = applicationSettings.theme ?? "accent";
+    useEffect(() => { invoke<Record<string, any>>("get_app_settings").then(setApplicationSettings); }, []);
     const updateSetting = (key: string, value: boolean | number | string) => {
-        setSettings({ ...settings, [key]: value });
-        invoke<Record<string, any>>("set_app_settings", { key, value }).then(setSettings).catch((e) => {
+        setApplicationSettings({ ...applicationSettings, [key]: value });
+        invoke<Record<string, any>>("set_app_settings", { key, value }).then(setApplicationSettings).catch((e) => {
             console.error(e);
-            invoke<Record<string, any>>("get_app_settings").then(setSettings);
+            setApplicationSettings(applicationSettings);
         });
     };
     // === Application settings ===
 
     // === Games list ===
     const [games, setGames] = useState<Game[]>([]);
-    const [selectedId, setSelectedId] = useState("");
-    const selected = games.flatMap((game) => game.regions).find((region) => region.id === selectedId);
+    const [selectedManifest, setSelectedManifest] = useState("");
+    const selectedRegion = games.flatMap((game) => game.regions).find((region) => region.id === selectedManifest);
     useEffect(() => {
         const load = () => invoke<Game[]>("get_games").then(setGames);
         load();
@@ -109,20 +115,20 @@ export default function App() {
         return () => { unlisten.then((stop) => stop()); };
     }, []);
     useEffect(() => preconnectAssetHosts(games), [games]);
-    const background = page === "home" ? undefined : selected;
+    const background = page === "home" ? undefined : selectedRegion;
     // === Games list ===
 
     // === Installs ===
     const [installs, setInstalls] = useState<Install[]>([]);
+    const [existingInstall, setExistingInstall] = useState(false);
     const [install, setInstall] = useState<InstallInfo | null>(null);
-    const selectInstall = (entry: Install) => { setInstallId(entry.id); setSelectedId(entry.manifest); };
-    useEffect(() => { invoke<Install[]>("get_installs").then((list) => { setInstalls(list); if (list[0]) selectInstall(list[0]); else setPage("home"); }).catch(console.error); }, []);
-    useEffect(() => { setInstall(null); if (installId) invoke<InstallInfo>("get_install", { id: installId }).then(setInstall).catch(console.error); }, [installId]);
+    const selectInstall = (id: string) => invoke<InstallInfo>("get_install", { id }).then((info) => { setInstall(info); setSelectedManifest(info.install.manifest); }).catch(console.error);
+    useEffect(() => { invoke<Install[]>("get_installs").then((list) => { setInstalls(list); if (list[0]) selectInstall(list[0].id); else setPage("home"); }).catch(console.error); }, []);
     // === Installs ===
 
     return (
         <main className="group/main relative isolate w-full h-screen flex flex-row overflow-hidden select-none">
-            <Background live={settings.disable_live_backgrounds === 0 ? background?.live_background : undefined} still={installed && background ? install?.install.background || background.background : background?.background} tone={theme} pageOpen={page !== "" || popup !== ""} />
+            <Background live={applicationSettings.disable_live_backgrounds === 0 ? background?.live_background : undefined} still={install && background ? install.install.background || background.background : background?.background} tone={theme} pageOpen={page !== "" || popup !== ""} />
             <PageBackdrop open={page !== ""} />
 
             {launcherState.offline || launcherState.slow ? (
@@ -142,7 +148,7 @@ export default function App() {
                 <div className="w-full h-px bg-linear-to-r from-transparent via-white/20 to-transparent" />
                 <div className="flex flex-col shrink items-center gap-3 py-2 overflow-y-auto scrollbar-none">
                     {installs.map((entry) => (
-                        <IconTile key={entry.id} id={entry.id} icon={entry.icon} name={entry.name} tone={theme} onSelect={() => { selectInstall(entry); setPage(""); }} />
+                        <IconTile key={entry.id} id={entry.id} icon={entry.icon} name={entry.name} tone={theme} onSelect={() => { selectInstall(entry.id); setPage(""); }} />
                     ))}
                 </div>
                 <div className="mt-auto flex flex-col items-center gap-4">
@@ -165,16 +171,16 @@ export default function App() {
                 </div>
             </nav>
 
-            <InfoOverlay visible={!!selected && page === "" && popup === ""} title={installed ? install?.install.name ?? selected?.display_name : selected?.display_name} icon={installed ? install?.install.icon || selected?.icon : selected?.icon}
-                subtitle={selected && (installed ? [`v${install?.install.version ?? ""}`, selected.region] : [`v${selected.latest_version}`, selected.region, selected.developer, selected.publisher !== selected.developer && selected.publisher]).filter(Boolean).join(" | ")}
-                badge={installed && install?.update_available && !install.template?.settings.ignore_updates && !install.steam_imported ? "Update Available" : undefined} />
-            <InfoOverlay variant="stats" visible={installed && !!install && page === "" && popup === ""} items={[
+            <InfoOverlay visible={selectedRegion !== undefined && page === "" && popup === ""} title={install ? install.install.name : selectedRegion?.display_name} icon={install ? install.install.icon || selectedRegion?.icon : selectedRegion?.icon}
+                subtitle={selectedRegion && (install ? [`v${install.install.version}`, selectedRegion.region] : [`v${selectedRegion.latest_version}`, selectedRegion.region, selectedRegion.developer, selectedRegion.publisher !== selectedRegion.developer && selectedRegion.publisher]).filter(Boolean).join(" | ")}
+                badge={install?.update_available && !install.template.settings.ignore_updates && !install.steam_imported ? "Update Available" : undefined} />
+            <InfoOverlay variant="stats" visible={install !== null && page === "" && popup === ""} items={[
                 { icon: ClockIcon, label: "Play Time", value: formatPlaytime(install?.install.total_play_time, { hour: "hour", hours: "hours", minute: "minute", minutes: "minutes" }) },
                 { icon: CalendarIcon, label: "Last Played", value: formatLastPlayed(install?.install.last_play_time, { never: "Never", today: "Today", yesterday: "Yesterday" }) },
             ]} />
 
-            <div className={`absolute bottom-8 right-16 flex flex-row gap-4 transition-[opacity,translate] duration-200 ${page === "" && popup === "" && selected ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`} aria-hidden={page !== "" || !selected}>
-                {installed && (
+            <div className={`absolute bottom-8 right-16 flex flex-row gap-4 transition-[opacity,translate] duration-200 ${page === "" && popup === "" && selectedRegion ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}`} aria-hidden={page !== "" || !selectedRegion}>
+                {install && (
                     <Tooltip text="Game Settings" side="top" asChild>
                         <Button variant="round" tone={theme} className="self-start" onClick={() => setPopup("install_settings")}>
                             <SettingsIcon className="w-8 h-8 text-white" />
@@ -182,12 +188,12 @@ export default function App() {
                     </Tooltip>
                 )}
                 <div className="flex flex-col items-center gap-1">
-                    <Button variant="hero" tone={theme} shimmer onClick={() => { if (!installed) setPopup("download"); }}>
-                        {installed ? <PlayIcon className="w-5 h-5 md:w-6 md:h-6 text-white/90 ml-1" fill="currentColor" /> : <DownloadIcon className="w-5 h-5 md:w-6 md:h-6 text-white/90" />}
-                        <span className="font-semibold text-lg md:text-xl text-white tracking-wide">{installed ? "Play" : "Download"}</span>
+                    <Button variant="hero" tone={theme} shimmer onClick={() => { if (!install) { setExistingInstall(false); setPopup("install_game"); } }}>
+                        {install ? <PlayIcon className="w-5 h-5 md:w-6 md:h-6 text-white/90 ml-1" fill="currentColor" /> : <DownloadIcon className="w-5 h-5 md:w-6 md:h-6 text-white/90" />}
+                        <span className="font-semibold text-lg md:text-xl text-white tracking-wide">{install ? "Play" : "Download"}</span>
                     </Button>
-                    {!installed && (
-                        <Button variant="overlayChip" style={{ textShadow: "0 1px 3px rgba(0,0,0,0.8)" }} onClick={() => setPopup("existing")}>
+                    {!install && (
+                        <Button variant="overlayChip" style={{ textShadow: "0 1px 3px rgba(0,0,0,0.8)" }} onClick={() => { setExistingInstall(true); setPopup("install_game"); }}>
                             <FolderOpenIcon className="w-3.5 h-3.5" />
                             <span className="uppercase tracking-wider group-hover:underline underline-offset-2">Use existing install</span>
                         </Button>
@@ -196,30 +202,23 @@ export default function App() {
             </div>
 
             <PopupOverlay open={popup !== ""} onClose={() => setPopup("")}>
-                {selected && (popup === "download" || popup === "existing") && (
-                    <DownloadGame key={`${popup}-${selected.id}`} gameId={selected.id} settings={settings} existing={popup === "existing"} theme={theme} onClose={() => setPopup("")} onAdded={(id) => invoke<Install[]>("get_installs").then((list) => { setInstalls(list); setInstallId(id); }).catch(console.error)} onManageRunners={() => { setPopup(""); changePage("runners"); }} />
+                {selectedRegion && popup === "install_game" && (
+                    <DownloadGame key={`${existingInstall}-${selectedRegion.id}`} regionId={selectedRegion.id} applicationSettings={applicationSettings} isExistingInstall={existingInstall} theme={theme} onClose={() => setPopup("")} onInstallAdd={(entry) => { setInstalls([...installs, entry]); selectInstall(entry.id); requestAnimationFrame(() => document.getElementById(entry.id)?.focus()); }} onManageRunners={() => { setPopup(""); changePage("runners"); }} />
                 )}
-                {selected && popup === "install_settings" && (
-                    <InstallSettings key={installId} installId={installId} liveBackgrounds={settings.disable_live_backgrounds === 0} theme={theme} onClose={() => setPopup("")} onSaved={setInstall} onUninstalled={() => { setPopup(""); invoke<Install[]>("get_installs").then(([next, ...rest]) => { setInstalls(next ? [next, ...rest] : []); if (next) { selectInstall(next); requestAnimationFrame(() => document.getElementById(next.id)?.focus()); } else { setInstallId(""); setSelectedId(games[0]?.regions[0]?.id ?? ""); } }).catch(console.error); }} onEdit={() => setPopup("edit_install")} onManageRunners={() => { setPopup(""); changePage("runners"); }} />
+                {install && popup === "install_settings" && (
+                    <InstallSettings key={install.install.id} info={install} liveBackgrounds={applicationSettings.disable_live_backgrounds === 0} theme={theme} onClose={() => setPopup("")} onSaved={setInstall} onUninstalled={() => { setPopup(""); const rest = installs.filter((entry) => entry.id !== install.install.id); setInstalls(rest); if (rest[0]) { selectInstall(rest[0].id); requestAnimationFrame(() => document.getElementById(rest[0].id)?.focus()); } else { setInstall(null); setSelectedManifest(games[0]?.regions[0]?.id ?? ""); } }} onEdit={() => setPopup("edit_install")} onManageRunners={() => { setPopup(""); changePage("runners"); }} />
                 )}
                 {install && popup === "edit_install" && (
-                    <EditInstall key={installId} info={install} theme={theme} onClose={() => setPopup("install_settings")} onSaved={(saved) => { setInstall({ ...install, ...saved }); setInstalls(installs.map((entry) => entry.id === installId ? { ...entry, name: saved.install.name, icon: saved.install.icon } : entry)); }} />
+                    <EditInstall key={install.install.id} info={install} theme={theme} onClose={() => setPopup("install_settings")} onSaved={(saved) => { setInstall({ ...install, ...saved }); setInstalls(installs.map((entry) => entry.id === install.install.id ? { ...entry, name: saved.install.name, icon: saved.install.icon } : entry)); }} />
                 )}
             </PopupOverlay>
 
-            <DialogOverlay open={prompt === "tray"} tone={theme} type="confirm" title="Hide to tray?" message={"Keep the launcher running in the system tray when you close the window?\nYou can change this later in Application Settings."} onClose={() => setPrompt("")} buttons={[
-                { label: "Exit", variant: "secondary", onClick: () => { invoke<Record<string, any>>("answer_prompt", { kind: "tray", choice: "exit" }); } },
-                { label: "Hide to tray", variant: "primary", onClick: () => { invoke<Record<string, any>>("answer_prompt", { kind: "tray", choice: "hide" }).then(setSettings); } },
-            ]} />
-
-            <DialogOverlay open={prompt === "donation"} tone={theme} type="info" title="Support Twintail Launcher" message={"Twintail Launcher is free and built by volunteers in their spare time. If it's useful to you, a donation helps keep it going.\nYou can turn these reminders off in Application Settings."} onClose={() => setPrompt("")} buttons={[
-                { label: "Don't remind me", variant: "secondary", onClick: () => { invoke<Record<string, any>>("answer_prompt", { kind: "donation", choice: "never" }).then(setSettings); } },
-                { label: "Not now", variant: "secondary" },
-                { label: "Donate", variant: "primary", onClick: () => { changePage(""); setDonateOpen(true); setDonatePing(true); } },
-            ]} />
+            {prompt !== null && (
+                <DialogOverlay open tone={theme} type={prompt.type} title={prompt.title} message={prompt.message} onClose={() => setPrompt(null)} buttons={prompt.buttons.map((button) => ({ label: button.label, variant: button.variant, onClick: button.choice === "" ? undefined : () => { invoke("answer_prompt", { kind: prompt.kind, choice: button.choice }).catch(console.error); } }))} />
+            )}
 
             <PageOverlay open={page === "home"} onClose={() => changePage("")}>
-                <Homepage games={games} theme={theme} onSelect={(region) => { setSelectedId(region.id); setInstallId(""); setPage(""); }} onBack={selected ? () => changePage("") : undefined} />
+                <Homepage games={games} theme={theme} onSelect={(region) => { setSelectedManifest(region.id); setInstall(null); setPage(""); }} onBack={selectedRegion ? () => changePage("") : undefined} />
             </PageOverlay>
 
             <PageOverlay open={page === "runners"} onClose={() => changePage("")}>
@@ -227,7 +226,7 @@ export default function App() {
             </PageOverlay>
 
             <PageOverlay open={page === "app_settings"} onClose={() => changePage("")}>
-                <AppSettings settings={settings} theme={theme} update={updateSetting} onBack={() => changePage("")} />
+                <AppSettings applicationSettings={applicationSettings} theme={theme} update={updateSetting} onBack={() => changePage("")} />
             </PageOverlay>
         </main>
     );

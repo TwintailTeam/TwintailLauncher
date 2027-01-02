@@ -4,7 +4,8 @@ export type RunnerVersion = { name: string; size?: string; path?: string; binary
 export type RunnerMaintainer = { name: string; source_url: string; website_url: string; community_url: string };
 export type Runner = { id: string; display_name: string; custom: boolean; type?: string; maintainer_info?: RunnerMaintainer; installed: RunnerVersion[]; downloadable: RunnerVersion[] };
 export type RunnerOption = { value: string; label: string; recommended: boolean };
-export type DownloadInfo = { id: string; display_name: string; icon: string; background: string; live_background: string; versions: { version: string; background?: string; live_background?: string; size: number; audio: { language: string; name: string; size: number }[] }[]; servers: { id: string; name: string }[]; server: string; scenarios: { id: string; name: string; description: string }[]; picked_scenarios: string[]; feature_flags: Record<string, boolean>; disk: { free: number; total: number }; exe_exists: boolean; runners: RunnerOption[] };
+export type DownloadInfo = { display_name: string; icon: string; background: string; live_background: string; versions: { version: string; background?: string; live_background?: string }[]; servers: { id: string; name: string }[]; scenarios: { id: string; name: string; description: string }[]; runners: RunnerOption[]; runner: string; install_path: string; install_id: string; install_folder: string; prefix_path: string };
+export type DownloadSize = { server: string; version: string; audio_packs: { language: string; name: string }[]; audio: string | null; scenario: string; disk: { variant: "segmented" | "simple"; total: string | null; free: string; fill_percent: number; used: string; required: string; free_after: string; need_more: string; enough: boolean; used_percent: number; game_percent: number }; exe_exists: boolean };
 export type InstallInfo = {
     install: Record<string, any>;
     template: { id: string; name: string; settings: Record<string, any>; runner_settings: Record<string, any> };
@@ -13,9 +14,10 @@ export type InstallInfo = {
     templates: { id: string; name: string }[];
     update_available: boolean;
     mods_path: string;
-    runner_path: string;
-    runners: (RunnerOption & { display_name: string; feature_flags: Record<string, boolean | null> })[];
+    runners: (RunnerOption & { display_name: string; feature_flags: Record<string, boolean | null>; addons: boolean; path: string })[];
 };
 export type Page = "" | "home" | "downloads" | "runners" | "app_settings";
-export type Popup = "" | "download" | "existing" | "install_settings" | "edit_install";
+export type Popup = "" | "install_game" | "install_settings" | "edit_install";
 export type Install = { id: string; name: string; icon: string; manifest: string };
+
+export type Prompt = { kind: string; type: "error" | "warning" | "info" | "confirm"; title: string; message: string; buttons: { label: string; variant: "primary" | "secondary" | "danger"; choice: string }[] };

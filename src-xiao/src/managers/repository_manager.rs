@@ -133,6 +133,12 @@ impl Repository {
         unreachable!()
     }
 
+    pub fn list(manifests_dir: &std::path::Path) -> Vec<Self> {
+        let mut repositories: Vec<Self> = std::fs::read_dir(manifests_dir).into_iter().flatten().flatten().flat_map(|owner| std::fs::read_dir(owner.path()).into_iter().flatten().flatten().map(move |repo| (owner.file_name(), repo))).filter(|(_, entry)| entry.path().join("repository.json").is_file()).map(|(owner, entry)| Self { id: format!("{}/{}", owner.to_string_lossy(), entry.file_name().to_string_lossy()), url: String::new(), branch: String::new(), path: entry.path() }).collect();
+        repositories.sort_by(|a, b| a.id.cmp(&b.id));
+        repositories
+    }
+
     pub fn index(&self) -> std::io::Result<RepositoryIndex> {
         let index: RepositoryIndex = serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(self.path.join("repository.json"))?))?;
         if index.version != super::REPOSITORY_VERSION {
@@ -140,6 +146,9 @@ impl Repository {
         }
         Ok(index)
     }
+
+    /// The index region for a manifest id, holding its display name and servers
+    pub fn region(&self, id: &str) -> Option<serde_json::Value> { self.index().ok()?.entries.as_array()?.iter().flat_map(|entry| entry["regions"].as_array().into_iter().flatten()).find(|region| region["id"] == id).cloned() }
 
     pub fn manifest(&self, id: &str) -> std::io::Result<crate::proto::TwintailManifest> {
         if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") {

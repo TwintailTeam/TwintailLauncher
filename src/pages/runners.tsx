@@ -10,7 +10,7 @@ export default function RunnersPage({ open, theme, onBack }: { open: boolean; th
     const [tabAnim, setTabAnim] = useState("animate-fadeIn");
 
     useEffect(() => {
-        if (open) invoke<Runner[]>("get_runners").then(setRunners).catch((e) => console.error(e));
+        if (open && runners.length === 0) invoke<Runner[]>("get_runners").then(setRunners).catch((e) => console.error(e));
     }, [open]);
 
     const tabs: Tab[] = runners.map((runner) => ({ id: runner.id, label: runner.custom ? `Proton (${runner.type})` : runner.display_name, icon: WineIcon, color: theme }));
@@ -22,7 +22,7 @@ export default function RunnersPage({ open, theme, onBack }: { open: boolean; th
 
     // TODO: Hook these up to the runner commands
     const download = (_runner: Runner, _version: RunnerVersion) => {};
-    const remove = (_runner: Runner, version: RunnerVersion) => { invoke("uninstall", { type: "runner", path: version.path }).then(() => invoke<Runner[]>("get_runners")).then(setRunners).catch((e) => console.error(e)); };
+    const remove = (runner: Runner, version: RunnerVersion) => { invoke<Runner | null>("uninstall", { type: "runner", id: runner.id, path: version.path }).then((refreshed) => setRunners(runners.map((entry) => entry.id !== runner.id ? entry : refreshed ?? { ...entry, installed: entry.installed.filter((installed) => installed.path !== version.path) }))).catch((e) => console.error(e)); };
     const openFolder = (_runner: Runner, version: RunnerVersion) => { invoke("opener", { type: "reveal", target: version.binary ?? version.path }).catch((e) => console.error(e)); };
 
     return (

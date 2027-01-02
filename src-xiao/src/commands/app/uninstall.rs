@@ -22,11 +22,16 @@ impl XiaoCommand for Uninstall {
                 if !roots.contains(&parent) {
                     return Err(format!("{} is not inside a runner folder!", path.display()));
                 }
+
                 let target = format!("{name}/");
                 let files = fischl::utils::files::FileManager::new(&parent, &[&target], false, true, false).map_err(|e| e.to_string())?;
                 crate::utils::run_async_command(files.remove(&target)).map_err(|e| e.to_string())?;
                 log::info!("Uninstalled runner {}", path.display());
-                Ok(Value::Null)
+
+                let id = args["id"].as_str().unwrap_or_default();
+                let repositories = crate::managers::repository_manager::Repository::list(&app.path().app_data_dir().ok_or("No app data directory!")?.join("manifests"));
+                let runners_path = settings.first().map(|row| row.get::<String, _>("default_compat_runner_path")).unwrap_or_default();
+                Ok(crate::utils::find_runners(app, &repositories, &runners_path, |runner| runner == id, false).0.into_iter().next().unwrap_or(Value::Null))
             }
             Some("install") => {
                 let id = args["id"].as_str().and_then(|id| id.parse::<i64>().ok()).ok_or("Id must be an install id string!")?;
